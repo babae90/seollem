@@ -67,8 +67,15 @@ POLICY_DATE = "2026-12-11"
 # 규칙 기반으로 늘 동작한다. secrets.toml 의 [llm] anthropic_api_key (또는 환경 변수 ANTHROPIC_API_KEY)가 있으면
 # 문장 이해와 와인 지식 답변에 Claude 를 함께 쓴다. 와인 목록과 추천 결과는 언제나 앱 데이터에서만 나온다
 LLM_MODEL = "claude-haiku-5-5"
+# 앞 모델을 쓸 수 없을 때(이름 없음·권한 없음) 차례로 시도할 모델
+LLM_MODELS = [LLM_MODEL, "claude-sonnet-5-5"]
 # 한 사용자 세션(브라우저 탭)에서 AI 호출 최대 횟수 (비용 보호). 넘으면 규칙 기반으로 답한다
 AI_MAX_CALLS = 40
+
+# 해외 참고가: WineEnthusiast 리뷰 당시 미국 가격(달러)을 오늘 환율로 원화로 바꿔 보여 준다 (국내 가격이 없을 때만)
+SHOW_REF_PRICE = True
+FX_TTL_SEC = 12 * 3600           # 환율을 다시 가져오는 간격
+FX_FALLBACK_USD_KRW = 1400.0     # 환율 API에 못 닿을 때 쓰는 값. secrets.toml [fx] usd_krw 로 고정할 수도 있음
 
 # ---------- SPiKE 모델 (모델팀 export) ----------
 # tools/install_model.py 가 export zip 에서 필요한 파일만 이 폴더에 넣는다. 없으면 맛 기반 추천만 쓴다
@@ -76,3 +83,25 @@ MODEL_DIR = Path(os.getenv("LINGERING_MODEL_DIR", APP_ROOT / "model" / "spike_v1
 SPIKE_ON = True
 SPIKE_WEIGHT = 0.55        # 내 기록 반영 추천에서 SPiKE 개인화 점수의 비중 (나머지는 지금 고른 맛 조건)
 SPIKE_SIMILAR_WEIGHT = 0.5  # 상세 화면 '비슷한 와인'에서 SPiKE 와인-와인 유사도의 비중
+
+# ---------- 와인 소식 (news.py) ----------
+NEWS_TTL_SEC = 3 * 3600     # 뉴스를 다시 가져오는 간격 (네이버 검색 API 하루 25,000회 한도 안에서 넉넉히)
+NEWS_N = 10                 # 보여 줄 이슈 수
+# 최신 기사를 모을 검색어. 셀럽·브랜드 이슈가 잘 잡히도록 몇 가지를 섞는다
+NEWS_QUERIES = ["와인", "와인 출시", "와인 브랜드", "셀럽 와인", "와인 협업", "와인 수상", "와인 시장"]
+# 제목에 이런 말이 있으면 와인 이슈가 아니라고 보고 뺀다 (정규식)
+NEWS_EXCLUDE = [r"와인색", r"와인빛", r"와인\s?컬러", r"와인잔\s?세트", r"쿠폰", r"특가", r"최저가", r"할인\s?행사",
+                r"부고", r"인사\]", r"\[인사", r"운세"]
+# 와인 매거진: 링크는 늘 보여 주고, feed(RSS 주소)가 있으면 최신 글 제목 5개를 붙인다. 본문은 가져오지 않는다
+MAGAZINES = [
+    {"name": "Decanter", "lang": "영문", "url": "https://www.decanter.com/wine-news/",
+     "desc": "영국 와인 매거진. 산지·빈티지·시장 뉴스와 테이스팅", "feed": "https://www.decanter.com/feeds/articletype/news/"},
+    {"name": "Wine Enthusiast", "lang": "영문", "url": "https://www.wineenthusiast.com/",
+     "desc": "미국 와인 매거진. 평점·구매 가이드·푸드 페어링", "feed": None},
+    {"name": "Wine Spectator", "lang": "영문", "url": "https://www.winespectator.com/",
+     "desc": "미국 와인 매거진. 평점과 업계 뉴스 (일부 유료)", "feed": None},
+    {"name": "JancisRobinson.com", "lang": "영문", "url": "https://www.jancisrobinson.com/",
+     "desc": "마스터 오브 와인 잰시스 로빈슨의 와인 사이트 (대부분 유료)", "feed": None},
+    {"name": "와인21", "lang": "국문", "url": "https://www.wine21.com/11_news/news_list.html",
+     "desc": "국내 와인 전문 미디어. 신규 와인·업계 뉴스·칼럼", "feed": None},
+]

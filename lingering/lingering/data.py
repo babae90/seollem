@@ -82,6 +82,11 @@ def load_items() -> pd.DataFrame:
                         w["grapes"].fillna("") + " " + w["region"].fillna("") + " " +
                         w["country"].fillna("") + " " + w["country_ko"].fillna("")).str.lower()
     w["bottle"] = w["wine_type"].map(BOTTLE_COLOR).fillna("#6E1A33")
+    # 해외 참고가(달러): 같은 와인으로 매칭된 WineEnthusiast 리뷰의 가격만 쓴다 (생산자·품종 수준 매칭은 다른 와인 가격이라 뺌)
+    if {"we_price_usd", "we_match_level"} <= set(w.columns):
+        w["ref_usd"] = w["we_price_usd"].where(w["we_match_level"] == "wine")
+    else:
+        w["ref_usd"] = np.nan
     return w.set_index("item_id", drop=False)
 
 
@@ -122,3 +127,13 @@ def label_path(wine_id) -> str | None:
         return label_index().get(int(wine_id))
     except (TypeError, ValueError):
         return None
+
+
+@st.cache_data(show_spinner=False)
+def load_critic_reviews() -> pd.DataFrame:
+    """WineEnthusiast 평론가 리뷰 원문 (같은 와인으로 매칭된 것만, scripts/16 또는 03 이 만든다). 없으면 빈 표."""
+    p = _meta("critic_reviews.csv")
+    cols = ["item_id", "we_title", "vintage", "points", "price_usd", "taster", "description"]
+    if not p.exists():
+        return pd.DataFrame(columns=cols)
+    return pd.read_csv(p, dtype={"vintage": str})

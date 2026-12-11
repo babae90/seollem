@@ -1,7 +1,7 @@
 """배포용 데이터 묶기: 앱이 쓰는 파일만 lingering/deploy_data/ 에 복사한다.
 
 서버에는 wine_spike/data 전체(원본 수백 MB)를 올릴 필요가 없다. 앱이 읽는 것은 아래뿐이다.
-  - spike/meta/items_meta.csv, vintage_meta.csv, rating_mix.csv(필요한 열만, gzip 압축)
+  - spike/meta/items_meta.csv, vintage_meta.csv, critic_reviews.csv, rating_mix.csv(필요한 열만, gzip 압축)
   - 라벨 이미지: 추천 목록에 있는 와인 것만, 가로 480px JPEG 로 줄여서
 
 실행 (wine_spike 폴더에서, build_dataset.py 를 끝낸 뒤):
@@ -54,6 +54,8 @@ def main() -> None:
     shutil.copy2(meta / "items_meta.csv", out_meta / "items_meta.csv")
     if (meta / "vintage_meta.csv").exists():
         shutil.copy2(meta / "vintage_meta.csv", out_meta / "vintage_meta.csv")
+    if (meta / "critic_reviews.csv").exists():   # 와인 상세 '리뷰' 탭의 평론가 리뷰 원문
+        shutil.copy2(meta / "critic_reviews.csv", out_meta / "critic_reviews.csv")
     if (meta / "rating_mix.csv").exists():
         r = pd.read_csv(meta / "rating_mix.csv", usecols=lambda c: c in RATING_COLS, dtype={"vintage": str})
         r = r[r["item_id"].isin(items["item_id"])]

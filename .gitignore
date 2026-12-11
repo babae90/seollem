@@ -11,5 +11,8 @@ secrets.toml
 *.db
 kaggle.json
 
-# 데이터·모델 묶음은 따로 전달
+# 압축 파일과 루트에 둔 테스트 사진
 *.zip
+/*.jpg
+/*.jpeg
+/*.png

@@ -17,22 +17,50 @@ import re
 
 import pandas as pd
 
-from lingering.settings import AI_MAX_CALLS, BRAND, LEVELS, LLM_MODEL
+from lingering.settings import AI_MAX_CALLS, BRAND, LEVELS, LLM_MODEL, LLM_MODELS
 
 AROMA_CODES = ["red_fruit", "black_fruit", "citrus", "orchard_fruit", "tropical_fruit", "floral",
                "herbal", "spice", "oak", "earth", "sweet_notes"]
 
 
 # ---------- 공통 ----------
+def _llm_config() -> tuple[str | None, str | None, str]:
+    """(API 키, 작업 공간 ID, 어디서 찾았는지). 키와 작업 공간 ID 는 같은 곳에서 함께 읽는다.
+    찾는 순서: 환경 변수 → Streamlit secrets(실행한 폴더의 .streamlit) → lingering/.streamlit/secrets.toml 파일.
+    (streamlit run 을 wine_spike 폴더에서 하면 Streamlit 은 wine_spike/.streamlit 을 읽으므로, 앱 폴더 파일도 본다)"""
+    env_key, env_wid = os.getenv("ANTHROPIC_API_KEY"), os.getenv("ANTHROPIC_WORKSPACE_ID")
+    if env_key:
+        return env_key, env_wid, "환경 변수"
+    try:
+        import streamlit as st
+        llm = dict(st.secrets.get("llm", {}))
+        if llm.get("anthropic_api_key"):
+            return llm["anthropic_api_key"], env_wid or llm.get("workspace_id"), "Streamlit secrets"
+    except Exception:
+        pass
+    try:
+        import tomllib
+        from lingering.settings import APP_ROOT
+        f = APP_ROOT / ".streamlit" / "secrets.toml"
+        if f.exists():
+            llm = tomllib.loads(f.read_text(encoding="utf-8")).get("llm", {})
+            if llm.get("anthropic_api_key"):
+                return llm["anthropic_api_key"], env_wid or llm.get("workspace_id"), str(f)
+    except Exception:
+        pass
+    return None, None, "없음"
+
+
 def api_key() -> str | None:
-    key = os.getenv("ANTHROPIC_API_KEY")
+    return _llm_config()[0] or None
+
+
+def ai_status() -> str:
+    """화면에 보여 줄 연결 상태 한 줄 (키 값은 보여 주지 않는다)."""
+    key, wid, src = _llm_config()
     if not key:
-        try:
-            import streamlit as st
-            key = st.secrets.get("llm", {}).get("anthropic_api_key")
-        except Exception:
-            key = None
-    return key or None
+        return "AI 키 없음"
+    return f"키: {src} (…{key[-4:]}) · 작업 공간 ID: {'있음' if wid else '없음'}"
 
 
 def available() -> bool:
@@ -45,6 +73,7 @@ def _budget_ok() -> bool:
         import streamlit as st
         n = st.session_state.get("_ai_calls", 0)
         if n >= AI_MAX_CALLS:
+            _set_err(f"AI 호출 한도: 이 화면(세션)에서 {AI_MAX_CALLS}번을 넘었어요 (settings.AI_MAX_CALLS)")
             return False
         st.session_state["_ai_calls"] = n + 1
     except Exception:
@@ -52,9 +81,82 @@ def _budget_ok() -> bool:
     return True
 
 
+
+
+
+def workspace_id() -> str | None:
+    """작업 공간(workspace)에 묶이지 않은 키라면 요청마다 이 ID 가 필요하다 (wrkspc_…)."""
+    wid = _llm_config()[1]
+    return (wid or "").strip() or None
+
+
 def _client():
     import anthropic
-    return anthropic.Anthropic(api_key=api_key())
+    wid = workspace_id()
+    return anthropic.Anthropic(api_key=api_key(), max_retries=2, timeout=60,
+                               default_headers={"anthropic-workspace-id": wid} if wid else None)
+
+
+def _set_err(e: Exception | str | None) -> None:
+    """마지막 AI 오류를 화면에서 보여 줄 수 있게 남긴다 (조용히 실패하지 않도록)."""
+    msg = None if e is None else (e if isinstance(e, str) else f"{type(e).__name__}: {str(e)[:300]}")
+    try:
+        import streamlit as st
+        st.session_state["_ai_error"] = msg
+    except Exception:
+        pass
+    if msg:
+        import logging
+        logging.getLogger("lingering.agent").warning("AI 호출 실패: %s", msg)
+
+
+def last_error() -> str | None:
+    try:
+        import streamlit as st
+        return st.session_state.get("_ai_error")
+    except Exception:
+        return None
+
+
+def error_hint(msg: str | None) -> str:
+    """오류 문구 → 운영자가 할 일 (한 줄)."""
+    m = msg or ""
+    if "workspace" in m.lower():
+        return ("이 API 키는 작업 공간(workspace)에 묶여 있지 않아요. Claude Console 에서 작업 공간을 골라 새 키를 만들거나, "
+                "secrets.toml 의 [llm] 에 workspace_id = \"wrkspc_...\" 를 넣어 주세요.")
+    if "ModuleNotFoundError" in m or "No module named" in m:
+        return "anthropic 패키지가 없어요. pip install -r requirements.txt 를 실행해 주세요."
+    if "AuthenticationError" in m or "401" in m:
+        return "API 키가 맞지 않아요. secrets.toml 의 [llm] anthropic_api_key 를 확인해 주세요."
+    if "PermissionDenied" in m or "403" in m:
+        return "이 키로는 쓸 수 없는 모델이거나 권한이 없어요. Anthropic 콘솔에서 키·결제 상태를 확인해 주세요."
+    if "NotFoundError" in m or "model" in m.lower() and "404" in m:
+        return "모델 이름을 찾지 못했어요. settings.py 의 LLM_MODELS 를 확인해 주세요."
+    if "RateLimit" in m or "429" in m or "Overloaded" in m or "529" in m:
+        return "잠시 요청이 많아요. 조금 뒤 다시 시도해 주세요."
+    if "credit" in m.lower() or "billing" in m.lower():
+        return "Anthropic 계정의 크레딧·결제 상태를 확인해 주세요."
+    if "Connection" in m or "Timeout" in m:
+        return "Anthropic 서버에 연결하지 못했어요. 인터넷 연결이나 방화벽을 확인해 주세요."
+    if "JSON" in m or "Expecting" in m:
+        return "AI 답을 해석하지 못했어요. 한 번 더 시도해 주세요."
+    return "자세한 내용은 터미널 로그를 확인해 주세요."
+
+
+def _create(**kw):
+    """settings.LLM_MODELS 를 차례로 시도한다 (앞 모델이 없거나 권한이 없을 때만 다음으로)."""
+    client = _client()
+    last = None
+    for model in LLM_MODELS:
+        try:
+            res = client.messages.create(model=model, **kw)
+            _set_err(None)
+            return res
+        except Exception as e:   # 모델 이름·권한 문제면 다음 모델, 그 밖의 오류는 바로 올린다
+            last = e
+            if type(e).__name__ not in ("NotFoundError", "PermissionDeniedError", "BadRequestError"):
+                raise
+    raise last
 
 
 def _text(res) -> str:
@@ -71,11 +173,12 @@ SOMMELIER_SYSTEM = f"""너는 한국어 와인 추천 서비스 '{BRAND}'의 AI 
 할 일
 - 와인 추천·검색: 반드시 도구(recommend_wines, search_wines, similar_wines)로 앱 데이터에서 고른다.
   와인 이름, 평점, 가격, 맛 수치를 절대 지어내지 않는다. 도구 결과에 없는 와인은 말하지 않는다.
+  us_price_in_krw_today 는 국내 판매가가 아니라 미국 리뷰 당시 가격을 환율로 바꾼 '해외 참고가'다. 말할 때 꼭 그렇게 밝힌다.
 - 추천을 보여 줄 때는 show_wines 로 3~5개를 카드로 띄우고, 글에는 각 와인을 왜 골랐는지 한 줄씩만 쓴다.
 - 요청이 너무 막연하면(예: "와인 추천해 줘") 상황·음식·예산·좋아하는 맛 중 가장 중요한 것 하나만 짧게 되묻는다.
   되묻기는 한 번까지만 하고, 그다음에는 알 수 있는 만큼으로 추천한다.
-- 와인 지식·사용법 질문은 짧게(2~5문장) 답한다. 사용법: 상단 About(사용법·와인 안내), 경험 수준({LEVELS[0]}/{LEVELS[1]}),
-  이용 방식(추천/검색), 로그인 후 내 와인 기록과 '내 기록 반영', 숨은 와인 한 자리, 색다른·랜덤 추천, 라벨 사진으로 찾기.
+- 와인 지식·사용법 질문은 짧게(2~5문장) 답한다. 사용법: 맨 위 줄 사용법·와인 가이드·로그인, 검색창과 📷 라벨 찾기,
+  경험 수준({LEVELS[0]}/{LEVELS[1]}), 카테고리 탭(추천·전체 와인·종류별·숨은 와인), 목록 필터와 정렬, 로그인 후 내 와인 기록과 '내 기록 반영', 숨은 와인 한 자리, 색다른·랜덤 추천, 라벨 사진으로 찾기.
 - 제안·문의·오류 신고는 contact_operator 를 부른다.
 - 로그인한 사용자가 "내 취향"을 물으면 my_records 로 기록을 보고 답한다.
 
@@ -128,6 +231,9 @@ def _summary(items: pd.DataFrame, ids) -> list[dict]:
              "avg_rating": round(float(w["avg_rating"]), 2), "n_ratings": int(w["n_ratings"])}
         if "price_krw" in w and pd.notna(w["price_krw"]):
             d["price_krw"] = int(w["price_krw"])
+        elif "ref_krw" in w and pd.notna(w["ref_krw"]):
+            d["us_review_price_usd"] = float(w["ref_usd"])     # 국내 판매가 아님: 미국 리뷰 당시 가격
+            d["us_price_in_krw_today"] = int(w["ref_krw"])
         if "reason" in w and isinstance(w.get("reason"), str):
             d["app_reason"] = w["reason"]
         out.append(d)
@@ -209,10 +315,8 @@ def sommelier(text: str, chat: list[dict], items: pd.DataFrame, beginner: bool, 
     level = LEVELS[0] if beginner else LEVELS[1]
     msgs.append({"role": "user", "content": f"[이용자 경험 수준: {level}] {text}"})
     try:
-        client = _client()
         for _ in range(6):   # 도구 호출은 최대 6번
-            res = client.messages.create(model=LLM_MODEL, max_tokens=900, system=SOMMELIER_SYSTEM,
-                                         tools=TOOLS, messages=msgs)
+            res = _create(max_tokens=900, system=SOMMELIER_SYSTEM, tools=TOOLS, messages=msgs)
             if res.stop_reason != "tool_use":
                 break
             msgs.append({"role": "assistant", "content": res.content})
@@ -224,7 +328,8 @@ def sommelier(text: str, chat: list[dict], items: pd.DataFrame, beginner: bool, 
                                     "content": json.dumps(out, ensure_ascii=False, default=str)})
             msgs.append({"role": "user", "content": results})
         answer = _text(res)
-    except Exception:
+    except Exception as e:
+        _set_err(e)
         return None
     if not answer and not ctx["shown"]:
         return None
@@ -244,10 +349,11 @@ def note_coach(text: str) -> dict | None:
     if not available() or not text.strip() or not _budget_ok():
         return None
     try:
-        res = _client().messages.create(model=LLM_MODEL, max_tokens=500, system=COACH_SYSTEM,
+        res = _create(max_tokens=500, system=COACH_SYSTEM,
                                         messages=[{"role": "user", "content": text.strip()[:1500]}])
         d = _json(_text(res))
-    except Exception:
+    except Exception as e:
+        _set_err(e)
         return None
     out = {"note": str(d.get("note") or "").strip(), "food": str(d.get("food") or "").strip(),
            "aromas": [a for a in d.get("aromas") or [] if a in AROMA_CODES]}
@@ -258,9 +364,10 @@ def note_coach(text: str) -> dict | None:
 
 
 # ---------- 3) 라벨 읽기 ----------
-LABEL_SYSTEM = """너는 와인 라벨을 읽는다. 사진에 보이는 글자만 근거로 아래 JSON 하나만 출력한다. 보이지 않으면 빈 문자열.
+LABEL_SYSTEM = """너는 와인 라벨을 읽는다. 사진에 보이는 글자만 근거로 아래 JSON 하나만 출력한다 (설명·코드블록 없이). 보이지 않으면 빈 문자열.
+생산자는 와이너리 이름(예: Pyramid Valley Vineyards), wine_name 은 퀴베 이름(예: Earth Smoke)이다. 큰 글씨가 와인 이름일 수 있다.
 {"is_wine_label": true/false, "producer": "와이너리·생산자", "wine_name": "와인 이름(퀴베 이름 포함)",
- "grape": "품종", "region": "산지·원산지 명칭", "country": "국가 (영어)", "vintage": "4자리 연도",
+ "grape": "품종", "region": "산지·원산지 명칭", "country": "국가 (영어, 라벨에 없으면 산지로 추정)", "vintage": "4자리 연도",
  "type": "Red|White|Rosé|Sparkling|Dessert|Port 중 추정", "text_seen": "라벨에서 읽은 주요 글자 그대로"}"""
 
 
@@ -278,14 +385,31 @@ def read_label(data: bytes) -> dict | None:
         return None
     try:
         media, b64 = _prep_image(data)
-        res = _client().messages.create(
-            model=LLM_MODEL, max_tokens=500, system=LABEL_SYSTEM,
+        res = _create(max_tokens=500, system=LABEL_SYSTEM,
             messages=[{"role": "user", "content": [
                 {"type": "image", "source": {"type": "base64", "media_type": media, "data": b64}},
                 {"type": "text", "text": "이 와인 라벨을 읽어 줘."}]}])
-        d = _json(_text(res))
-    except Exception:
+        raw = _text(res)
+        d = _json(raw)
+    except Exception as e:
+        _set_err(e)
         return None
     v = re.search(r"(19|20)\d{2}", str(d.get("vintage") or ""))
     d["vintage"] = v.group(0) if v else ""
     return d
+
+
+# ---------- 4) 평론가 리뷰 번역 ----------
+def translate(text: str) -> str | None:
+    """영문 와인 리뷰 → 자연스러운 한국어 (와인 용어는 국내 관용 표기). 실패하면 None."""
+    if not available() or not text or not _budget_ok():
+        return None
+    try:
+        res = _create(max_tokens=600,
+            system="너는 와인 전문 번역가다. 영문 테이스팅 노트를 뜻을 더하거나 빼지 말고 자연스러운 한국어로 옮긴다. "
+                   "품종·산지는 국내 관용 표기(예: Cabernet Sauvignon → 카베르네 소비뇽). 번역문만 출력한다.",
+            messages=[{"role": "user", "content": text[:2000]}])
+        return _text(res) or None
+    except Exception as e:
+        _set_err(e)
+        return None

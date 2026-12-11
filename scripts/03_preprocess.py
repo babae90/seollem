@@ -107,6 +107,17 @@ def load_ratings(path: Path, wine_ids: set, cfg: dict) -> pd.DataFrame:
     return r.reset_index(drop=True)
 
 
+def save_critic_reviews(reviews: list, cfg: dict) -> None:
+    """같은 와인으로 매칭된 WineEnthusiast 리뷰 원문 → meta/critic_reviews.csv (앱의 '평론가 리뷰' 탭)."""
+    P = get_paths(cfg)
+    df = pd.DataFrame(reviews, columns=["WineID", "we_title", "vintage", "points", "price_usd", "taster", "description"])
+    df.insert(0, "item_id", "WINE_" + df["WineID"].astype(int).astype(str))
+    df = df.drop(columns="WineID").drop_duplicates(["item_id", "we_title", "description"])
+    P["meta"].mkdir(parents=True, exist_ok=True)
+    df.to_csv(P["meta"] / "critic_reviews.csv", index=False)
+    log.info("평론가 리뷰 원문 %d건 (와인 %d개) → meta/critic_reviews.csv", len(df), df["item_id"].nunique())
+
+
 def add_critic_profiles(wines: pd.DataFrame, cfg: dict) -> pd.DataFrame:
     wm = cfg["winemag"]
     path = ROOT / wm["dir"] / wm["file"]
@@ -114,7 +125,9 @@ def add_critic_profiles(wines: pd.DataFrame, cfg: dict) -> pd.DataFrame:
         sys.exit(f"{path} 이 없습니다. python scripts/02_fetch_winemag.py 를 먼저 실행하거나 "
                  f"config의 winemag.enabled를 false로 바꾸세요.")
     m = load_winemag(path)
-    prof, vprof = match_and_profile(wines, m, cfg)
+    reviews: list = []
+    prof, vprof = match_and_profile(wines, m, cfg, reviews_out=reviews)
+    save_critic_reviews(reviews, cfg)
     wines = wines.merge(prof, on="WineID", how="left")
     lv = wines["we_match_level"].value_counts().to_dict()
     log.info("WineEnthusiast 매칭: %s (전체 %d개)", lv, len(wines))

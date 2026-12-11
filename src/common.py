@@ -50,17 +50,63 @@ def get_paths(cfg: dict) -> dict[str, Path]:
     return paths
 
 
+# secrets.toml 의 이름 → 환경 변수 이름 (스크립트들이 os.getenv 로 읽는 이름)
+_SECRET_MAP = {
+    ("llm", "anthropic_api_key"): "ANTHROPIC_API_KEY",
+    ("llm", "workspace_id"): "ANTHROPIC_WORKSPACE_ID",
+    ("naver", "client_id"): "NAVER_CLIENT_ID",
+    ("naver", "client_secret"): "NAVER_CLIENT_SECRET",
+    ("naver", "hub_client_id"): "NAVER_API_HUB_CLIENT_ID",
+    ("naver", "hub_client_secret"): "NAVER_API_HUB_CLIENT_SECRET",
+    ("kaggle", "username"): "KAGGLE_USERNAME",
+    ("kaggle", "key"): "KAGGLE_KEY",
+}
+
+
+def _secrets_env(p: Path) -> dict[str, str]:
+    """secrets.toml → {환경 변수 이름: 값}.
+    - 맨 위 줄의 KEY = "값" (예: NAVER_CLIENT_ID) 은 그 이름 그대로
+    - [llm] anthropic_api_key / workspace_id, [naver] client_id / client_secret, [kaggle] username / key 는 위 표대로
+    - [naver] 같은 표 안에 대문자 이름(NAVER_API_HUB_CLIENT_ID 등)을 적어도 그 이름 그대로"""
+    import tomllib
+    try:
+        data = tomllib.loads(p.read_text(encoding="utf-8"))
+    except Exception as e:
+        print(f"[경고] {p} 을 읽지 못했어요 (TOML 형식 오류): {e}")
+        return {}
+    out: dict[str, str] = {}
+    for k, v in data.items():
+        if isinstance(v, (str, int, float)) and k.isupper():
+            out[k] = str(v)
+        elif isinstance(v, dict):
+            for k2, v2 in v.items():
+                if not isinstance(v2, (str, int, float)):
+                    continue
+                name = _SECRET_MAP.get((k, k2)) or (k2 if k2.isupper() else None)
+                if name:
+                    out[name] = str(v2)
+    return out
+
+
 def load_env(path: str | Path | None = None) -> None:
-    """프로젝트 폴더의 .env를 읽어 환경 변수로 넣는다 (python-dotenv 없이)."""
+    """스크립트용 키를 환경 변수로 넣는다 (이미 있는 환경 변수는 덮어쓰지 않는다).
+    읽는 곳 (먼저 찾은 값이 이긴다):
+      1) 환경 변수   2) 프로젝트 폴더의 .env (있으면)
+      3) lingering/.streamlit/secrets.toml   4) 프로젝트 폴더의 .streamlit/secrets.toml
+    그래서 .env 없이 앱의 secrets.toml 하나에 모든 키를 두어도 된다."""
     import os
     p = Path(path) if path else ROOT / ".env"
-    if not p.exists():
-        return
-    for line in p.read_text(encoding="utf-8").splitlines():
-        line = line.strip()
-        if line and not line.startswith("#") and "=" in line:
-            k, v = line.split("=", 1)
-            os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+    if p.exists():
+        for line in p.read_text(encoding="utf-8-sig").splitlines():
+            line = line.strip()
+            if line and not line.startswith("#") and "=" in line:
+                k, v = line.split("=", 1)
+                os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+    for sec in (ROOT / "lingering" / ".streamlit" / "secrets.toml", ROOT / ".streamlit" / "secrets.toml"):
+        if sec.exists():
+            for k, v in _secrets_env(sec).items():
+                if v:
+                    os.environ.setdefault(k, v)
 
 
 def find_xwines_files(folder: Path) -> tuple[list[Path], list[Path]]:

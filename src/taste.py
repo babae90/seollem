@@ -143,7 +143,8 @@ def _distinct(tokens, grape_tokens: set, winery_tokens: set) -> set:
 
 
 def load_winemag(path) -> pd.DataFrame:
-    cols = ["country", "description", "points", "price", "title", "variety", "winery", "province", "region_1"]
+    cols = ["country", "description", "points", "price", "title", "variety", "winery", "province", "region_1",
+            "taster_name"]
     m = pd.read_csv(path, usecols=lambda c: c in cols).dropna(subset=["description", "winery", "country"])
     m["country"] = m["country"].replace(COUNTRY_FIX)
     m["country_slug"] = m["country"].map(slug)
@@ -285,7 +286,8 @@ def typical_profile(w, tix: TypicalIndex, cfg: dict) -> dict | None:
     return out
 
 
-def match_and_profile(wines: pd.DataFrame, m: pd.DataFrame, cfg: dict) -> tuple[pd.DataFrame, pd.DataFrame]:
+def match_and_profile(wines: pd.DataFrame, m: pd.DataFrame, cfg: dict,
+                      reviews_out: list | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
     """X-Wines 와인마다 WineEnthusiast 특성 한 줄. 매칭 안 되면 match_level = none.
 
     wine 단계: 와인 이름의 구분 단어(품종·색·와이너리 이름 제외)가 리뷰 제목에 name_threshold 이상 들어 있고,
@@ -293,6 +295,7 @@ def match_and_profile(wines: pd.DataFrame, m: pd.DataFrame, cfg: dict) -> tuple[
                구분 단어가 없고 품종이 같아야 한다 ('Reserve Pinot Noir'는 다른 와인으로 봄).
     producer_variety 단계: 같은 와이너리의 같은 품종·같은 색 리뷰가 min_reviews 이상일 때.
 
+    reviews_out 에 리스트를 넘기면, wine 단계(같은 와인)로 매칭된 리뷰 원문을 한 줄씩 담는다 (앱의 '평론가 리뷰').
     반환: (와인 단위 특성, 와인×빈티지 단위 특성)
     빈티지 단위는 wine 단계로 매칭된 와인만 만든다. producer_variety는 다른 와인의 리뷰라서
     연도가 같아도 그 와인의 그해 맛이 아니기 때문이다.
@@ -344,6 +347,11 @@ def match_and_profile(wines: pd.DataFrame, m: pd.DataFrame, cfg: dict) -> tuple[
                     "we_basis": (hit["title"].iat[0] if level == "wine"
                                  else f"{w.WineryName} {join_en(list(w.grapes[:2]))}"),
                 })
+                if level == "wine" and reviews_out is not None:
+                    for h in hit.itertuples(index=False):
+                        reviews_out.append({"WineID": w.WineID, "we_title": h.title, "vintage": h.vintage,
+                                            "points": h.points, "price_usd": h.price,
+                                            "taster": getattr(h, "taster_name", None), "description": h.description})
                 if level == "wine":
                     for vint, g in hit.dropna(subset=["vintage"]).groupby("vintage"):
                         v = {"WineID": w.WineID, "vintage": vint, "we_n_reviews": len(g),

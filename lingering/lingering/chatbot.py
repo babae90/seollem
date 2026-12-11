@@ -170,7 +170,7 @@ def _glossary_answer(text: str) -> str | None:
             out.append(f"**{h}**: {desc[h]}")
         if len(out) == 3:
             break
-    return "\n\n".join(out) + "\n\n더 많은 내용은 상단 **About → 와인에 대해**에서 볼 수 있어요." if out else None
+    return "\n\n".join(out) + "\n\n더 많은 내용은 맨 위 줄 **와인 가이드**에서 볼 수 있어요." if out else None
 
 
 def _faq_answer(text: str) -> str | None:
@@ -229,7 +229,7 @@ def wine_reply(ask: Ask, items: pd.DataFrame, beginner: bool, exclude: set[str],
     desc = ask.describe()
     head = f"{desc} 와인으로 골라 봤어요." if desc else "취향에 맞을 만한 와인을 골라 봤어요."
     return Reply(head + ("\n\n" + " ".join(notes) if notes else "")
-                 + "\n\n카드의 **자세히 보기**로 맛과 리뷰를 확인해 보세요.", recs.index.tolist())
+                 + "\n\n카드의 **자세히**로 맛과 리뷰를 확인해 보세요.", recs.index.tolist())
 
 
 def rule_reply(text: str, items: pd.DataFrame, beginner: bool, exclude: set[str], history=None) -> Reply:

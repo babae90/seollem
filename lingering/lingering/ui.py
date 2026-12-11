@@ -51,26 +51,124 @@ h1, h2, h3 {{ font-family: 'Noto Serif KR', serif !important; color: {INK}; }}
 .lg-bottle {{ height: 140px; border-radius: 12px; background: #F6F0F2; display: flex; align-items: center; justify-content: center; }}
 .lg-big {{ font-family: 'DM Serif Display', serif; font-size: 56px; line-height: 1; color: {INK}; }}
 .lg-critic {{ font-family: 'DM Serif Display', serif; font-size: 40px; line-height: 1; color: {WINE}; }}
-/* 머리글: 위 여백 줄이고, 스크롤해도 맨 위에 고정 */
+/* ---------- 머리글 (커머스형): 맨 위 안내 줄 · 로고+검색+경험 수준 · 카테고리 탭. 스크롤해도 고정 ---------- */
 header[data-testid="stHeader"] {{ display: none; }}
-.block-container, [data-testid="stMainBlockContainer"] {{ padding-top: 0 !important; }}
-/* 고정은 머리글을 감싼 바깥 칸에 건다 (머리글 자체에 걸면 바깥 칸 높이 안에서만 움직여 효과가 없음) */
+.block-container, [data-testid="stMainBlockContainer"] {{ padding-top: 0 !important; max-width: 1320px; }}
 [data-testid="stLayoutWrapper"]:has(> .st-key-lg_header), .element-container:has(> .st-key-lg_header) {{
-    position: sticky; top: 0; z-index: 990; }}
-.st-key-lg_header {{ background: #FAF7F5; padding: 6px 0 16px; margin-bottom: 18px; border-bottom: 1px solid #E5DCE0; overflow: hidden;
-                     box-shadow: 0 6px 10px -8px rgba(34, 26, 30, 0.15); }}
-.st-key-lg_header .lg-brand {{ zoom: 1.3; padding-top: 22px; padding-bottom: 40px; }}
-.st-key-lg_header .lg-glass {{ top: 14px; }}
-/* 로고는 머리글 가운데에 */
-.st-key-lg_header .lg-brand-wrap {{ text-align: center; margin-bottom: -6px; }}
-.lg-user {{ font-size: 16px; color: {INK}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
-.st-key-logout_btn button, .st-key-journal_btn button, .st-key-login_btn button {{ min-height: 38px; }}
-.st-key-acct {{ margin-top: -54px; }}
-/* 구분선 바로 위 한 줄: 왼쪽 About · 경험 수준 · 이용 방식, 오른쪽 로그인 (로그인 후 이름 · 내 와인 기록 · 로그아웃) */
-.st-key-lg_nav {{ gap: 10px; }}
-.st-key-about_menu button, .st-key-level_menu button, .st-key-page_menu button {{ min-height: 38px; }}
-.st-key-about_menu > div > div > button p, .st-key-level_menu > div > div > button p, .st-key-page_menu > div > div > button p {{ font-size: 14.5px; font-weight: 700; }}
-.st-key-about_menu button p, .st-key-level_menu button p, .st-key-page_menu button p {{ font-weight: 600; }}
+    position: sticky; top: 0; z-index: 990; margin-top: -1rem; }}
+/* 화면 끝까지 꽉 찬 배경: 가로 스크롤 없이 box-shadow 로 넓히고 clip-path 로 위아래를 자른다 */
+.st-key-lg_header {{ background: #FFFFFF; margin-bottom: 22px; gap: 0 !important;
+                     box-shadow: 0 0 0 100vmax #FFFFFF, 0 1px 0 100vmax {LINE}; clip-path: inset(0 -100vmax -1px -100vmax); }}
+.st-key-lg_util {{ background: #5E1630; padding: 3px 0; gap: 0 !important;
+                   box-shadow: 0 0 0 100vmax #5E1630; clip-path: inset(0 -100vmax); }}
+.st-key-lg_util p, .st-key-lg_util span, .st-key-lg_util button p {{ color: #F3E6EA !important; font-size: 12.5px !important; }}
+.st-key-lg_util button {{ min-height: 26px !important; padding: 0 6px !important; }}
+.st-key-lg_util button:hover p {{ color: #FFFFFF !important; text-decoration: underline; }}
+.lg-util-note {{ color: #E7D3DA; font-size: 12.5px; white-space: nowrap; }}
+.lg-util-user {{ color: #FFFFFF; font-size: 12.5px; white-space: nowrap; }}
+.st-key-lg_util [data-testid="stHorizontalBlock"] {{ align-items: center; }}
+.st-key-lg_util .stMarkdown p, .st-key-lg_util [data-testid="stMarkdownContainer"] {{ margin: 0 !important; }}
+.st-key-lg_main {{ padding: 4px 0 2px; }}
+.st-key-lg_main .lg-brand-wrap {{ text-align: left; height: 104px; overflow: visible; }}
+.st-key-lg_main .lg-mark {{ zoom: 0.62; padding: 30px 10px 26px; }}
+.st-key-lg_main .lg-backdrop {{ width: 620px !important; height: 210px !important; }}
+.st-key-hq [data-baseweb="input"], .st-key-hq [data-baseweb="base-input"] {{ border-radius: 999px !important; background: #fff !important; }}
+.st-key-hq [data-baseweb="input"] {{ border: 2px solid {WINE} !important; height: 48px; }}
+.st-key-hq input {{ padding-left: 20px !important; font-size: 15px !important; height: 44px; }}
+.st-key-hq_btn button {{ height: 48px; border-radius: 999px; background: {WINE}; color: #fff; border: none; }}
+.st-key-hq_btn button:hover {{ background: #5E1630; color: #fff; }}
+.st-key-hq_btn button p {{ font-weight: 700; }}
+.st-key-hq_photo button {{ height: 48px; border-radius: 999px; }}
+.st-key-level_seg [data-testid="stWidgetLabel"] p {{ font-size: 11.5px; color: {MUTED}; }}
+.st-key-lg_nav {{ gap: 26px !important; margin-top: 12px; }}
+.st-key-lg_nav button {{ background: transparent !important; border: none !important; border-radius: 0 !important;
+                         border-bottom: 3px solid transparent !important; min-height: 42px; padding: 0 4px !important; box-shadow: none !important; }}
+.st-key-lg_nav button p {{ font-size: 15.5px; font-weight: 600; color: #3B2E33; }}
+.st-key-lg_nav button:hover p {{ color: {WINE}; }}
+.st-key-lg_nav button[kind="primary"], .st-key-lg_nav button[data-testid="stBaseButton-primary"] {{ border-bottom-color: {WINE} !important; }}
+.st-key-lg_nav button[kind="primary"] p, .st-key-lg_nav button[data-testid="stBaseButton-primary"] p {{ color: {WINE}; font-weight: 800; }}
+/* ---------- 메인 배너 ---------- */
+.lg-hero {{ position: relative; border-radius: 18px; overflow: hidden; color: #fff; padding: 34px 40px; margin: 4px 0 26px;
+            background: linear-gradient(100deg, rgba(62,12,30,.96) 0%, rgba(94,22,48,.88) 45%, rgba(94,22,48,.55) 100%), var(--lg-cellar) center/cover;
+            display: flex; align-items: center; justify-content: space-between; gap: 30px; min-height: 170px; }}
+.lg-hero-eyebrow {{ font-family: 'Cinzel', serif; letter-spacing: .28em; font-size: 12.5px; color: #E9C9D3; }}
+.lg-hero h1 {{ color: #fff !important; font-size: 34px !important; margin: 8px 0 6px !important; padding: 0 !important; }}
+.lg-hero p {{ color: #F2E3E8; font-size: 15.5px; margin: 0; }}
+.lg-hero-stats {{ display: flex; gap: 12px; }}
+.lg-stat {{ background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.22); border-radius: 14px; padding: 12px 18px; min-width: 104px; text-align: center; }}
+.lg-stat b {{ display: block; font-size: 22px; font-family: 'DM Serif Display', serif; font-weight: 400; color: #fff; }}
+.lg-stat span {{ font-size: 12px; color: #EBD7DE; }}
+/* ---------- 목록 화면 ---------- */
+.lg-crumb {{ font-size: 13px; color: {MUTED}; margin: 2px 0 4px; }}
+.lg-crumb b {{ color: {INK}; font-weight: 600; }}
+.lg-sep {{ display: inline-block; margin: 0 9px; color: #B3A6AB; }}
+.lg-list-title {{ font-family: 'Noto Serif KR', serif; font-size: 28px; font-weight: 700; color: {INK}; margin: 0 0 2px; }}
+.lg-count {{ font-size: 14px; color: {MUTED}; }}
+.lg-count b {{ color: {WINE}; }}
+.lg-section-h {{ display: flex; align-items: baseline; gap: 10px; margin: 34px 0 10px; }}
+.lg-sh-t {{ font-family: 'Noto Serif KR', serif; font-size: 23px; font-weight: 700; color: {INK}; }}
+.lg-section-h span {{ font-size: 13.5px; color: {MUTED}; }}
+.st-key-facets {{ background: #fff; border: 1px solid {LINE}; border-radius: 14px; padding: 18px 18px 8px; }}
+.st-key-facets [data-testid="stWidgetLabel"] p, .lg-facet-h {{ font-size: 13.5px; font-weight: 700; color: {INK}; }}
+.lg-facet-h {{ margin: 6px 0 2px; padding-top: 12px; border-top: 1px solid #F0E8EB; }}
+/* ---------- 상품 카드 ---------- */
+div[class*="st-key-card-"] {{ background: #fff; border: 1px solid {LINE}; border-radius: 14px; padding: 10px 10px 12px;
+                              transition: box-shadow .15s, transform .15s; gap: 6px !important; }}
+div[class*="st-key-card-"]:hover {{ box-shadow: 0 12px 26px -14px rgba(60,20,35,.45); transform: translateY(-2px); border-color: #DCCBD1; }}
+div[class*="st-key-card-"] button {{ min-height: 34px; border-radius: 10px; border-color: #E2D6DA; }}
+div[class*="st-key-card-"] button p {{ font-size: 13.5px; font-weight: 600; }}
+.lg-card .lg-imgbox, .lg-card .lg-bottle {{ background: #F7F3F4; border-radius: 10px; }}
+.lg-type {{ position: absolute; top: 8px; right: 8px; z-index: 2; background: rgba(255,255,255,.92); color: {INK};
+            font-size: 11.5px; font-weight: 600; padding: 2px 9px; border-radius: 999px; border: 1px solid {LINE}; }}
+.lg-winery {{ font-size: 12px; color: {MUTED}; margin-top: 10px; letter-spacing: .01em; }}
+.lg-card .lg-name {{ margin: 2px 0 2px; font-size: 15px; }}
+.lg-rate {{ font-size: 13.5px; margin-top: 4px; height: 20px; }}
+.lg-rate .lg-stars {{ color: {STAR}; letter-spacing: 1px; }}
+.lg-price {{ font-size: 17px; font-weight: 800; color: {INK}; margin-top: 4px; height: 24px; }}
+.lg-price.ref, .lg-pd-price.ref {{ color: #5A4E53; }}
+.lg-reftag {{ font-size: 11px; font-weight: 600; color: #8A7D82; background: #F3EEF0; border-radius: 4px; padding: 1px 6px; margin-left: 6px; vertical-align: 3px; }}
+.lg-pd-price .lg-reftag {{ font-size: 12.5px; vertical-align: 6px; }}
+.lg-price.none {{ font-size: 13px; font-weight: 500; color: #9A8E93; padding-top: 3px; }}
+.lg-card .lg-reason {{ background: {TINT}; color: #5E1630; font-size: 12.5px; border-radius: 8px; padding: 6px 9px; margin: 8px 0 0; height: auto; }}
+.lg-card-end {{ height: 12px; }}
+/* ---------- 평론가 리뷰 ---------- */
+.lg-rev {{ border-top: 1px solid #EFE6EA; padding: 16px 0 6px; }}
+.lg-rev-h {{ display: flex; gap: 14px; align-items: center; }}
+.lg-rev-pt {{ font-family: 'DM Serif Display', serif; font-size: 26px; color: {WINE}; min-width: 64px; }}
+.lg-rev-pt small {{ font-size: 12px; color: #9A8E93; font-family: 'Noto Sans KR', sans-serif; }}
+.lg-rev-t {{ font-family: 'Noto Serif KR', serif; font-size: 15px; line-height: 1.7; color: #3B2E33; margin: 10px 0 0 78px; }}
+.lg-rev-ko {{ font-size: 14px; line-height: 1.7; color: #5E1630; background: {TINT}; border-radius: 10px; padding: 10px 14px; margin: 6px 0 4px 78px; }}
+/* ---------- 와인 소식 ---------- */
+.lg-news {{ display: flex; gap: 16px; padding: 16px 4px; border-bottom: 1px solid #EFE6EA; }}
+.lg-news-n {{ font-family: 'DM Serif Display', serif; font-size: 28px; color: {WINE}; min-width: 34px; line-height: 1; }}
+.lg-news-t {{ font-size: 17px; font-weight: 700; color: {INK}; }}
+.lg-news-t a, .lg-news-s a, .lg-mag-i a, .lg-news li a {{ color: inherit; text-decoration: none; }}
+.lg-news-t a:hover, .lg-news-s a:hover, .lg-mag-i a:hover, .lg-news li a:hover {{ color: {WINE}; text-decoration: underline; }}
+.lg-news-s {{ font-size: 14px; color: #4A3D42; margin-top: 3px; }}
+.lg-news-d {{ font-size: 13.5px; color: {MUTED}; margin-top: 5px; }}
+.lg-news-m {{ font-size: 12.5px; color: #9A8E93; margin-top: 6px; }}
+.lg-news details {{ font-size: 13px; margin-top: 4px; color: {MUTED}; }}
+.lg-news ul {{ margin: 4px 0 0 18px; }}
+.lg-mag-h {{ font-size: 17px; }}
+.lg-mag-i {{ display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; padding: 6px 0; border-top: 1px solid #F0E8EB; }}
+.lg-mag-i span {{ color: #9A8E93; white-space: nowrap; font-size: 12px; }}
+.lg-shop {{ display: inline-block; font-size: 13.5px; color: {WINE} !important; margin-top: 2px; }}
+[data-testid="stPopoverBody"]:has(.st-key-acct_items) {{ min-width: 0 !important; width: var(--lg-acct-w, 240px) !important; }}
+.st-key-acct_menu button {{ min-height: 24px !important; padding: 0 8px !important; background: transparent !important;
+                           border: 1px solid rgba(255,255,255,.35) !important; color: #fff !important; }}
+.st-key-acct_menu button p, .st-key-acct_menu button svg {{ color: #fff !important; font-size: 13px !important; }}
+/* ---------- 상세 화면 ---------- */
+.lg-pd-img .lg-imgbox, .lg-pd-img .lg-bottle {{ background: #F7F3F4; border-radius: 16px; }}
+.lg-pd-winery {{ font-size: 14px; color: {MUTED}; margin-top: 6px; }}
+.lg-pd-name {{ font-family: 'Noto Serif KR', serif; font-size: 30px; font-weight: 700; line-height: 1.25; color: {INK}; margin: 2px 0 8px; }}
+.lg-pd-rate {{ font-size: 15px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }}
+.lg-pd-rate .lg-stars {{ color: {STAR}; font-size: 17px; letter-spacing: 1px; }}
+.lg-pd-price {{ font-size: 28px; font-weight: 800; color: {INK}; margin: 14px 0 4px; }}
+.lg-pd-price.none {{ font-size: 15px; font-weight: 500; color: #9A8E93; }}
+.lg-spec {{ display: grid; grid-template-columns: 64px 1fr; gap: 6px 12px; font-size: 14px; margin: 14px 0 4px; padding-top: 14px; border-top: 1px solid #F0E8EB; }}
+.lg-spec span:nth-child(odd) {{ color: {MUTED}; }}
+.st-key-pd_box {{ background: #fff; border: 1px solid {LINE}; border-radius: 16px; padding: 22px; }}
+.st-key-pd_score {{ background: #FBF8F9; border: 1px solid {LINE}; border-radius: 16px; padding: 20px; }}
 /* 도우미 버튼: 모든 화면 오른쪽 아래에 떠 있음 */
 .st-key-lg_chatfab {{ position: fixed; right: 26px; bottom: 26px; z-index: 995; width: auto !important; }}
 .st-key-lg_chatfab button {{ background: #7B1E3A; color: #FAF7F5; border: none; border-radius: 999px;
@@ -81,7 +179,11 @@ header[data-testid="stHeader"] {{ display: none; }}
 .lg-footer {{ margin-top: 56px; padding: 22px 0 70px; border-top: 1px solid #E5DCE0; color: #7A6F74; font-size: 12.5px; line-height: 1.75; }}
 .lg-footer a {{ color: #5E1630; text-decoration: none; font-weight: 600; }}
 .lg-footer a:hover {{ text-decoration: underline; }}
-.lg-footer .lg-f-links {{ margin-bottom: 8px; font-size: 13.5px; }}
+.lg-footer {{ background: #FBF8F9; box-shadow: 0 0 0 100vmax #FBF8F9; clip-path: inset(0 -100vmax -100vmax -100vmax); }}
+.lg-f-cols {{ display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 28px; padding-bottom: 18px; margin-bottom: 14px; border-bottom: 1px solid #EDE3E7; font-size: 13px; }}
+.lg-f-brand {{ font-family: 'Cinzel', serif; letter-spacing: .2em; color: #7B1E3A; font-size: 17px; margin-bottom: 6px; }}
+.lg-f-brand span {{ font-family: 'Noto Serif KR', serif; letter-spacing: .2em; font-size: 13px; margin-left: 6px; }}
+.lg-f-h {{ font-weight: 700; color: #3B2E33; margin-bottom: 6px; }}
 .lg-footer .lg-f-credit b {{ color: #4E4448; font-weight: 600; }}
 .lg-footer .lg-f-warn {{ margin-top: 8px; }}
 .st-key-level button, .st-key-page button {{ min-height: 40px; padding-top: 4px; padding-bottom: 4px; }}
@@ -135,32 +237,46 @@ def wine_image(w, height: int = 140) -> None:
     st.markdown(image_box_html(w, height), unsafe_allow_html=True)
 
 
+def stars(v) -> str:
+    """평균 별점 → ★★★★☆ (반올림)."""
+    if v is None or pd.isna(v):
+        return ""
+    k = int(round(float(v)))
+    return "★" * k + "☆" * (5 - k)
+
+
+def price_html(w, cls: str = "lg-price") -> str:
+    """국내 가격 → 없으면 해외 참고가(≈원화, 회색 꼬리표) → 없으면 '가격 정보 없음'."""
+    if "price_krw" in w and pd.notna(w["price_krw"]):
+        return f'<div class="{cls}">₩{int(w["price_krw"]):,}</div>'
+    if "ref_krw" in w and pd.notna(w["ref_krw"]):
+        return (f'<div class="{cls} ref" title="WineEnthusiast 리뷰 당시 미국 가격 ${w["ref_usd"]:g} × 오늘 환율. 국내 판매가가 아니에요">'
+                f'≈₩{int(w["ref_krw"]):,}<span class="lg-reftag">해외 참고가</span></div>')
+    return f'<div class="{cls} none">가격 정보 없음</div>'
+
+
 def wine_card(w, key: str, reason: str | None = None, on_open=None, show_reason: bool = True) -> None:
-    """추천 카드 1장. '자세히 보기'를 누르면 on_open(item_id). show_reason=False 이면 이유 칸을 뺀다(검색 결과)."""
-    with st.container(border=True):
-        grape = w["grapes_list"][0] if w["grapes_list"] else ""
-        badge = esc(w["type_ko"]) + (f" · {esc(grape)}" if grape else "")
-        rating = f'<span class="lg-star">★</span> <b>{w["avg_rating"]:.1f}</b> <span class="lg-sub">(평점 {int(w["n_ratings"])})</span>'
-        has_price = "price_krw" in w and pd.notna(w["price_krw"])
-        price = f'₩{int(w["price_krw"]):,}' if has_price else "&nbsp;"
-        # 줄마다 높이를 고정: 이름 2줄, 와이너리 1줄, 산지 1줄, 평점 1줄, 가격 1줄, 이유 2줄
-        # (짧은 이름·이유도 같은 높이를 차지해서 카드 아랫선과 버튼이 한 줄로 맞는다)
+    """상품 카드 1장 (커머스형): 라벨 사진 · 생산자 · 이름 · 산지 · 별점 · 가격 · 추천 이유. 버튼을 누르면 on_open(item_id)."""
+    with st.container(key=f"card-{key}"):
+        rating = (f'<span class="lg-stars">{stars(w["avg_rating"])}</span> <b>{w["avg_rating"]:.1f}</b> '
+                  f'<span class="lg-sub">({int(w["n_ratings"]):,})</span>')
+        # 줄마다 높이를 고정해서 카드 아랫선과 버튼이 한 줄로 맞는다 (이름 2줄, 나머지 1줄, 이유 2줄)
         st.markdown(
             f'<div class="lg-card">'
             + ('<span class="lg-hidden" title="많이 알려지지 않았지만 취향에 맞는 와인">숨은 와인</span>'
                if bool(w.get("hidden_pick", False)) else "")
-            + f'{image_box_html(w)}'
-            f'<span class="lg-badge" title="{badge}">{badge}</span>'
+            + f'<span class="lg-type">{esc(w["type_ko"])}</span>'
+            f'{image_box_html(w, 180)}'
+            f'<div class="lg-winery lg-clamp1">{esc(w["winery"])}</div>'
             f'<div class="lg-name lg-clamp2" title="{esc(w["wine_name"])}">{esc(w["wine_name"])}</div>'
-            f'<div class="lg-sub lg-clamp1">{esc(w["winery"])}</div>'
             f'<div class="lg-sub lg-clamp1">{esc(w["region"])} · {esc(w["country_ko"])}</div>'
-            f'<div style="margin-top:6px;font-size:14px;height:21px" class="lg-clamp1">{rating}</div>'
-            f'<div class="lg-sub" style="height:18px">{price}</div>'
-            + (f'<div class="lg-reason"><div class="lg-clamp2" title="{esc(reason) if reason else ""}">'
-               f'{esc(reason) if reason else "&nbsp;"}</div></div>' if show_reason else '<div style="height:8px"></div>')
-            + '</div>',
+            f'<div class="lg-rate lg-clamp1">{rating}</div>'
+            f'{price_html(w)}'
+            + (f'<div class="lg-reason"><div class="lg-clamp2" style="height:2.8em" title="{esc(reason) if reason else ""}">'
+               f'{esc(reason) if reason else "&nbsp;"}</div></div>' if show_reason else '')
+            + '<div class="lg-card-end"></div></div>',
             unsafe_allow_html=True)
-        st.button("자세히 보기", key=key, on_click=on_open, args=(w["item_id"],), width="stretch")
+        st.button("상세 보기", key=key, on_click=on_open, args=(w["item_id"],), width="stretch")
 
 
 def bar(label: str, value, words: str, color: str = WINE) -> str:
@@ -185,19 +301,23 @@ def chips(codes, ko: bool = True) -> str:
 
 
 def footer() -> None:
-    """모든 화면 맨 아래: 개인정보처리방침·이용약관, 문의, 데이터 출처, 음주 경고."""
+    """모든 화면 맨 아래 (커머스형 3단): 브랜드 · 고객 지원 · 정책 / 데이터 출처 / 음주 경고."""
     from lingering.content import CREDITS
-    from lingering.settings import BRAND, BRAND_EN, OPERATOR_EMAIL, PRIVACY_URL
+    from lingering.settings import BRAND, BRAND_EN, OPERATOR_EMAIL, OPERATOR_PHONE, PRIVACY_URL
     policy = PRIVACY_URL or "?view=policy"
     target = "_blank" if PRIVACY_URL else "_self"
     credits = "<br>".join(f"<b>{esc(k)}</b> · {v}" for k, v in CREDITS)
     st.markdown(
-        f'<div class="lg-footer"><div class="lg-f-links">'
-        f'<a href="{policy}" target="{target}">개인정보처리방침</a> · <a href="{policy}" target="{target}">이용약관</a> · '
-        f'<a href="?view=howto" target="_self">사용법</a> · <a href="mailto:{OPERATOR_EMAIL}">문의 {OPERATOR_EMAIL}</a></div>'
+        f'<div class="lg-footer"><div class="lg-f-cols">'
+        f'<div><div class="lg-f-brand">SEOLLEM <span>{esc(BRAND)}</span></div>'
+        f'<div>맛만 고르면 어울리는 와인을 골라 주는 와인 추천 서비스</div></div>'
+        f'<div><div class="lg-f-h">고객 지원</div>이메일 <a href="mailto:{OPERATOR_EMAIL}">{OPERATOR_EMAIL}</a><br>'
+        f'전화 {OPERATOR_PHONE}<br>오른쪽 아래 도우미에게 물어보기</div>'
+        f'<div><div class="lg-f-h">정책</div><a href="{policy}" target="{target}">개인정보처리방침</a><br>'
+        f'<a href="{policy}" target="{target}">이용약관</a></div></div>'
         f'<div class="lg-f-credit"><b>데이터 출처</b><br>{credits}</div>'
         f'<div class="lg-f-warn">지나친 음주는 건강에 해로우며, 19세 미만 청소년의 음주는 법으로 금지되어 있습니다.</div>'
-        f'<div>© 2026 {BRAND} ({BRAND_EN}) · 비상업적 서비스</div></div>',
+        f'<div>© 2026 {BRAND} ({BRAND_EN}) · 비상업적 서비스 · 판매하지 않는 정보 서비스입니다</div></div>',
         unsafe_allow_html=True)
 
 

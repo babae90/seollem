@@ -74,7 +74,9 @@ def main() -> None:
         if missing:
             sys.exit(f"이 아이디가 {src} 에 없어요: {', '.join(sorted(missing))}")
     ids = {u["id"] for u in users}
-    entries = [{c: r[c] for c in ENTRY_COLS} for r in s.execute("SELECT * FROM entries ORDER BY id") if r["user_id"] in ids]
+    ecols = {r["name"] for r in s.execute("PRAGMA table_info(entries)")}   # 옛 DB 에는 is_public 칸이 없을 수 있다
+    entries = [{c: (r[c] if c in ecols else (0 if c == "is_public" else None)) for c in ENTRY_COLS}
+               for r in s.execute("SELECT * FROM entries ORDER BY id") if r["user_id"] in ids]
     inq = []
     if a.inquiries:
         inq = [{c: r[c] for c in INQ_COLS} for r in s.execute("SELECT * FROM inquiries ORDER BY id")

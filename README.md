@@ -17,7 +17,7 @@
 | 협업 필터링 | X-Wines 사용자 평점 (4.0점 이상 = 상호작용) | raw/interactions.jsonl |
 | 콘텐츠 기반 (구조화) | X-Wines 와인 속성: 타입, 품종, 산지, 바디, 산도, 도수, 음식 페어링 | raw/kg.csv, items_meta |
 | 콘텐츠 기반 (텍스트) | WineEnthusiast 전문가 리뷰에서 뽑은 바디·산도·타닌·당도·향 계열, 평론가 점수, 미국 가격대 | 리뷰 문장, raw/kg.csv (aroma·tannin·sweetness·price_band), items_meta |
-| 국내 가격 | 네이버 쇼핑 검색 API + 직접 조사 CSV | items_meta의 price_krw (UX 필터용, 모델 입력 아님) |
+| 국내 가격 | 직접 조사 CSV (+ 2026년 7월 이전에 네이버 쇼핑 API로 모은 값이 있으면 함께) | items_meta의 price_krw (UX 필터용, 모델 입력 아님) |
 
 ## VS Code에서 실행하는 순서
 
@@ -49,12 +49,8 @@
    python scripts/07_package.py
    ```
    `spike_delivery/` 폴더와 `spike_delivery.zip`이 생깁니다.
-6. (선택) 국내 가격을 모읍니다. `.env.example`을 `.env`로 복사해 네이버 키를 넣고 실행한 뒤, 4번을 다시 돌립니다.
-   ```
-   python scripts/08_fetch_prices_kr.py --limit 20     (먼저 20개로 시험)
-   python scripts/08_fetch_prices_kr.py
-   python build_dataset.py
-   ```
+6. (선택) 국내 가격을 넣습니다. 직접 조사한 가격을 `data/source/price/manual_prices.csv`(item_id, price_krw, note)에
+   넣고 4번(`python build_dataset.py`)을 다시 돌리면 items_meta.csv의 price_krw에 들어갑니다.
 
 `Ctrl+Shift+P → Tasks: Run Task`에서 각 단계를 골라 실행해도 됩니다 (.vscode/tasks.json).
 
@@ -75,7 +71,6 @@ full 버전은 메모리를 많이 쓰므로 config의 `interaction.max_users`�
 | 5 | scripts/05_build_kg.py | 아이템·보조 엔티티·KG·관계 템플릿 | raw/ 나머지 4개, meta/items_meta.csv |
 | 6 | scripts/06_validate.py | 필수 검증 | meta/build_report.txt |
 | 7 | scripts/07_package.py | 전달 묶음 | spike_delivery/ |
-| 8 | scripts/08_fetch_prices_kr.py | (선택) 국내 가격 수집 | data/source/price/ |
 
 ## 모델팀 추가 자료와 비교 실험 (9~13단계)
 
@@ -85,6 +80,8 @@ full 버전은 메모리를 많이 쓰므로 config의 `interaction.max_users`�
 | `10_build_coldstart.py` | **[1순위 실험]** 사용자 10%를 '처음 온 앱 사용자'로 학습에서 빼고, 앱 기록(seed 1/3/5/10개)과 정답을 만든 뒤 인기순·맛 기반(앱 근사) 지표를 계산 | `data/spike/coldstart/` (폴더째 전달) |
 | `11_build_no_winemag.py` | **[2순위 실험]** WineEnthusiast만 빼고 같은 데이터셋을 다시 만들고, 상호작용이 원본과 같은지 확인 | `data/spike_nowe/raw/`, `ablation_report.txt` |
 | `13_eval_hidden_slot.py predictions_*.csv` | 앱의 '숨은 와인 한 자리' 규칙을 추천 결과에 적용해 R@5·N@5·다양성·인기 비율이 어떻게 바뀌는지 비교 (순위 범위 10·20·50) | `data/spike/coldstart/hidden_slot_*.csv` |
+| `14_eval_app_spike.py export_wine_v1.zip` | 모델팀 export 로 앱 추천 방식 비교: 인기순 · 앱 맛 기반 · SPiKE fold-in · 앱에 넣은 섞은 식 (seed 1·3·5개, P@10·R@10·인기 쏠림·다양성) | `data/spike/eval_app_spike.csv` |
+| `16_build_critic_reviews.py` | 같은 와인으로 매칭된 WineEnthusiast 리뷰 원문만 다시 만들기 (전체 빌드 없이). 앱 상세의 '평론가 리뷰' 탭에 쓰임. 3단계도 이제 함께 만듦 | `data/spike/meta/critic_reviews.csv` |
 | `12_eval_coldstart.py predictions_*.csv` | 1순위 실험 평가. 앱 기준 방법과 모델팀 SPiKE 결과를 같은 코드로 측정 (R·N@5/10/20, 다양성, 인기 편향) | `data/spike/coldstart/metrics_*.csv` |
 
 `11`은 원본(`data/spike`)을 건드리지 않습니다. 설정은 `config_nowe.yaml`을 자동으로 만들어 쓰며, 환경 변수 `WINE_SPIKE_CONFIG`로 다른 설정 파일을 지정할 수 있습니다.
@@ -137,12 +134,9 @@ filter:
 - 라이선스: CC BY-NC-SA 4.0(비상업). 상업 서비스로 갈 때는 `winemag.enabled: false`로 빼고 다시 빌드합니다.
 
 ## 국내 가격
-- 네이버 쇼핑 검색 API는 개발자센터(openapi.naver.com) 키로 호출합니다. NAVER API HUB에는 쇼핑 검색이 없습니다.
-- 국내 상품명은 한글 표기가 많아 영문 이름으로 못 찾는 와인이 많습니다.
-  `data/source/price/manual_queries.csv`(item_id, query)에 한글 검색어를 넣으면 그 검색어를 씁니다.
-- 검색 결과 전체는 `naver_price_candidates.csv`에 남습니다. 채택 기준은 와인·주류 카테고리이고,
-  상품명에 와이너리 이름이 들어 있으며, 와이너리·와인 이름 단어가 50% 이상 맞는 것입니다.
-- 매장에서 직접 조사한 가격은 `manual_prices.csv`(item_id, price_krw, note)에 넣으면 API 값보다 우선합니다.
+- 네이버 검색 API의 쇼핑 검색이 2026년 7월 31일에 종료되어, 가격을 자동으로 모으던 08·15 스크립트는 삭제했습니다.
+- 직접 조사한 가격은 `data/source/price/manual_prices.csv`(item_id, price_krw, note)에 넣습니다. 가장 우선합니다.
+- 예전에 모아 둔 `data/source/price/naver_prices.csv`가 있으면 그 값도 계속 씁니다 (직접 조사한 값이 우선).
 - 가격은 UX 필터(예산)와 후처리용입니다. KG의 가격대(price_band)는 국내가 아니라 WineEnthusiast 미국 가격으로
   같은 타입 안 3분위를 매긴 값입니다 (모든 와인에 같은 기준을 쓰기 위함).
 

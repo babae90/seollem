@@ -93,17 +93,10 @@ winemag:
   use_vintage_reviews: false
 
 price:
-  # 국내 가격: 네이버 쇼핑 검색 API(개발자센터 키) + 직접 조사한 가격 CSV
+  # 국내 가격: 직접 조사한 가격 CSV. (네이버 쇼핑 검색 API는 2026-07-31 종료되어 자동 수집 스크립트는 삭제)
   dir: data/source/price
-  naver_file: naver_prices.csv           # 08 스크립트가 만든다
-  candidates_file: naver_price_candidates.csv  # 검색 결과 전체 (사람이 확인용)
-  manual_file: manual_prices.csv         # 직접 조사한 가격 (item_id, price_krw, note). 있으면 우선
-  query_file: manual_queries.csv         # 한글 검색어 지정 (item_id, query). 없으면 영문 이름으로 검색
-  max_items: 500                         # 인기 순으로 이 수만큼 조회 (일일 호출 한도 고려)
-  display: 20
-  category_keywords: [와인, 주류]
-  min_match_score: 0.5                   # 상품명에 와이너리·와인 이름 단어가 이 비율 이상 있어야 채택
-  sleep_sec: 0.15
+  manual_file: manual_prices.csv         # 직접 조사한 가격 (item_id, price_krw, note). 가장 우선
+  naver_file: naver_prices.csv           # 예전에 네이버 쇼핑 API로 모아 둔 가격이 있으면 함께 씀 (없으면 무시)
 
 delivery:
   dir: spike_delivery

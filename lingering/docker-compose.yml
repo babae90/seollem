@@ -30,6 +30,8 @@ services:
       DATABASE_URL: postgresql://seollem:seollem@db:5432/seollem
       LINGERING_REQUIRE_DB: "1"
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}   # 선택: 이 폴더의 .env 에 ANTHROPIC_API_KEY=... 를 두면 AI 기능이 켜진다
+      NAVER_API_HUB_CLIENT_ID: ${NAVER_API_HUB_CLIENT_ID:-}           # 선택: '와인 소식' 뉴스 (같은 .env 에)
+      NAVER_API_HUB_CLIENT_SECRET: ${NAVER_API_HUB_CLIENT_SECRET:-}
     depends_on:
       db:
         condition: service_healthy

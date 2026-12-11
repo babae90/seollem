@@ -6,4 +6,3 @@ requests>=2.31
 gdown>=5.0
 # 선택: WineEnthusiast 리뷰(winemag.enabled: true)를 받을 때
 kaggle>=1.6
-openpyxl
