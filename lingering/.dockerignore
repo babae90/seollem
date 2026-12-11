@@ -1,0 +1,9 @@
+.streamlit/secrets.toml
+__pycache__/
+*.pyc
+.venv/
+*.db
+.git/
+.env.docker
+.env
+db/

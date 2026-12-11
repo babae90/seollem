@@ -1,0 +1,9 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    { "label": "1. X-Wines 받기", "type": "shell", "command": "${command:python.interpreterPath} scripts/01_fetch_xwines.py" },
+    { "label": "2. WineEnthusiast 받기 (선택)", "type": "shell", "command": "${command:python.interpreterPath} scripts/02_fetch_winemag.py" },
+    { "label": "3~6. 데이터셋 빌드 + 검증", "type": "shell", "command": "${command:python.interpreterPath} build_dataset.py", "group": { "kind": "build", "isDefault": true } },
+    { "label": "7. 모델팀 전달 묶음", "type": "shell", "command": "${command:python.interpreterPath} scripts/07_package.py" }
+  ]
+}

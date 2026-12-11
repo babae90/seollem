@@ -1,0 +1,109 @@
+# 와인 추천 SPiKE 데이터셋 빌드 설정
+# 자동차 SPiKE와 같은 구조: 모델 입력은 data/spike/raw/ 5개, 평가·후처리용은 data/spike/meta/
+
+project: wine_spike
+
+# 자동차의 interaction_mode: growth 에 해당.
+# 평점 전체가 아니라 "좋게 평가한 와인(긍정 평점)"만 상호작용으로 둔다.
+interaction_mode: positive_rating
+
+# X-Wines 버전: test(100 와인, 1K 평점) | slim(1K 와인, 150K 평점) | full(100K 와인, 21M 평점)
+dataset_version: slim
+
+paths:
+  source: data/source          # 원천 수집 캐시 (모델팀에 보내지 않음)
+  interim: data/interim        # 전처리 중간 산출물 (보내지 않음)
+  raw: data/spike/raw          # 모델 입력 5개
+  meta: data/spike/meta        # 평가·후처리용
+
+source:
+  xwines_dir: data/source/xwines          # 그 아래 test/, slim/, full/ 폴더
+  # 파일 이름 규칙: 와인 '..._wines.csv', 평점 '..._ratings.csv' (대소문자 무관, src/common.py의 find_xwines_files)
+  # slim·full은 공식 Google Drive에서 받는다 (README 참고)
+  drive_folder: https://drive.google.com/drive/folders/1LqguJNV-aKh1PuWMVx5ELA61LPfGfuu_
+  test_base_url: https://raw.githubusercontent.com/rogerioxavier/X-Wines/main/Dataset/last
+  test_files: [XWines_Test_100_wines.csv, XWines_Test_1K_ratings.csv]
+
+filter:
+  # 데이터 양 조절. 빈 리스트는 '제한 없음'. full 버전은 국가나 타입을 좁혀 쓰는 걸 권장.
+  countries: []                # 예: [France, Italy, Chile, Spain, United States, Australia]
+  exclude_countries: []
+  regions: []                  # X-Wines RegionName. 예: [Bordeaux, Napa Valley]
+  wine_types: []               # Red, White, Rosé, Sparkling, Dessert, Dessert/Port
+  min_wine_ratings: 0          # 평점이 이 수 미만인 와인 제외 (full에서 긴 꼬리 정리)
+
+interaction:
+  positive_threshold: 4.0      # 이 점수 이상이면 상호작용 (1~5, 0.5 단위)
+  min_user_interactions: 3     # 긍정 평점이 이 수 이상인 사용자만 상호작용에 남김
+  dedupe: last                 # 같은 사용자-와인 중복 평점(full 버전) 처리: last | first
+  max_users: null              # full 버전에서 사용자 샘플링 (예: 50000). null이면 전체
+  random_seed: 42
+
+# train/valid/test 분할은 모델팀이 한다 (여기서는 나누지 않음)
+
+experience:
+  # 사용자 경험 수준 (UX 필터와 평가 부분집합에 사용)
+  beginner_max_ratings: 9      # 이전 평점 9개 이하 = beginner
+  expert_min_ratings: 50       # 아래 세 조건을 모두 넘으면 expert
+  expert_min_types: 3
+  expert_min_countries: 5
+
+kg:
+  min_items_per_aux: 2         # 포도·산지·와이너리는 아이템 2개 이상과 이어질 때만 보조 엔티티로
+  drop_aux_item_ratio: 0.9     # 아이템 90% 이상과 이어진 보조 엔티티는 구분력이 없어 제외
+  warn_aux_item_ratio: 0.5     # 50% 이상이면 리포트에 쏠림으로 표시
+  majority_ratio: 0.6          # 포도·음식 → 와인 타입 2-hop 관계를 만드는 최소 비중
+  max_foods: 8
+
+review:
+  max_grapes: 4
+  max_foods: 6
+
+vintage:
+  # meta/vintage_meta.csv: 와인 × 빈티지별 평점 요약 (추천 후 빈티지를 고르는 UX·후처리용, 모델 입력 아님)
+  min_ratings: 5               # 평점이 이 수 이상인 빈티지만 reliable = True
+  shrink_k: 5                  # 평점이 적은 빈티지는 와인 전체 평균 쪽으로 당긴다 (베이지안 평균)
+
+ux:
+  # items_meta의 beginner_friendly 표시 기준 (평점 전체 사용)
+  beginner_min_ratings: 20
+  beginner_min_avg: 3.8
+  beginner_max_body: 4
+
+winemag:
+  # WineEnthusiast 전문가 리뷰 13만 건에서 와인별 맛 특성(바디·산도·타닌·당도·향)과 평론가 점수·가격을 뽑는다.
+  # 라이선스 CC BY-NC-SA 4.0 (비상업). 리뷰 원문은 넣지 않고 추출한 특성만 쓴다.
+  enabled: true
+  dir: data/source/winemag
+  file: winemag-data-130k-v2.csv
+  name_threshold: 0.6          # 와인 이름의 구분 단어 중 리뷰 제목에 들어 있어야 하는 비율 (품종·색이 맞을 때)
+  min_reviews: 3               # 같은 생산자·같은 품종으로 대신 쓸 때 필요한 최소 리뷰 수
+  max_reviews_per_wine: 30
+  aroma_min_share: 0.25        # 리뷰의 25% 이상에서 나온 향 계열만 대표 향으로
+  max_aromas: 3
+  # 매칭 안 된 와인에 '같은 산지 × 같은 품종'의 대표 특성을 붙인다 (쏠림 완화).
+  # 산지 → 주 → 국가 순으로, 리뷰가 min_typical_reviews 이상인 첫 단계를 쓴다. 빈 리스트면 끔.
+  typical_levels: [region, province, country]
+  min_typical_reviews: 20
+  max_typical_reviews: 300
+  min_feature_n: 3             # 대표 특성에서 바디·타닌 등은 리뷰 3건 이상, 그리고
+  min_feature_share: 0.1       # 전체 리뷰의 10% 이상이 언급할 때만 쓴다
+  # 빈티지별 특성을 리뷰 문장(모델 입력)에도 쓸지. 와인×빈티지당 리뷰가 대부분 1건이라 잡음이 커서
+  # 기본은 false: 모델 입력에는 여러 해를 합친 특성만, 빈티지별 특성은 meta/vintage_meta.csv(화면용)에만.
+  use_vintage_reviews: false
+
+price:
+  # 국내 가격: 네이버 쇼핑 검색 API(개발자센터 키) + 직접 조사한 가격 CSV
+  dir: data/source/price
+  naver_file: naver_prices.csv           # 08 스크립트가 만든다
+  candidates_file: naver_price_candidates.csv  # 검색 결과 전체 (사람이 확인용)
+  manual_file: manual_prices.csv         # 직접 조사한 가격 (item_id, price_krw, note). 있으면 우선
+  query_file: manual_queries.csv         # 한글 검색어 지정 (item_id, query). 없으면 영문 이름으로 검색
+  max_items: 500                         # 인기 순으로 이 수만큼 조회 (일일 호출 한도 고려)
+  display: 20
+  category_keywords: [와인, 주류]
+  min_match_score: 0.5                   # 상품명에 와이너리·와인 이름 단어가 이 비율 이상 있어야 채택
+  sleep_sec: 0.15
+
+delivery:
+  dir: spike_delivery

@@ -1,0 +1,78 @@
+"""경로 설정. 기본값은 wine_spike 프로젝트 안에 lingering 폴더를 둔 구조를 가정한다.
+
+    wine_spike/
+      data/spike/meta/        ← build_dataset.py 결과 (items_meta.csv 등)
+      data/source/xwines/labels/   ← XWines_Slim_1K_labels.zip 압축 해제
+      lingering/              ← 이 앱
+
+다른 위치에 두었다면 환경 변수 LINGERING_DATA_DIR 로 data 폴더를 지정한다.
+
+배포(서버)에서는 wine_spike/data 가 없으므로, tools/prepare_deploy.py 가 앱에 필요한 파일만
+lingering/deploy_data/ 에 복사해 둔다. 순서: LINGERING_DATA_DIR → ../data → deploy_data
+"""
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+APP_ROOT = Path(__file__).resolve().parents[1]
+DEPLOY_DATA_DIR = APP_ROOT / "deploy_data"
+
+
+def _data_dir() -> Path:
+    if os.getenv("LINGERING_DATA_DIR"):
+        return Path(os.environ["LINGERING_DATA_DIR"])
+    local = APP_ROOT.parent / "data"
+    if (local / "spike" / "meta" / "items_meta.csv").exists() or not DEPLOY_DATA_DIR.exists():
+        return local
+    return DEPLOY_DATA_DIR
+
+
+DATA_DIR = _data_dir()
+META_DIR = DATA_DIR / "spike" / "meta"
+LABELS_DIR = Path(os.getenv("LINGERING_LABELS_DIR", DATA_DIR / "source" / "xwines" / "labels"))
+# 계정과 와인 기록 저장 파일 (SQLite). DATABASE_URL 이 있으면 PostgreSQL 을 쓰고 이 파일은 쓰지 않는다
+DB_PATH = Path(os.getenv("LINGERING_DB", DATA_DIR / "app" / "lingering.db"))
+
+# 추천에 넣을 와인의 최소 평점 수 (평점이 너무 적은 와인의 평균은 믿기 어려움)
+MIN_RATINGS_FOR_REC = 5
+N_RECS = 5
+
+# '숨은 와인' 한 자리: 비슷한 와인 추천 5개 중 최소 1개는 인기 상위 10% 밖의 와인으로 채워 인기 쏠림을 줄인다.
+# 원래 상위 5개에 이미 숨은 와인이 있으면 그대로 두고, 없으면 5번째 자리를 순위 HIDDEN_MAX_RANK 안의
+# 가장 높은 숨은 와인으로 바꾼다 (취향과 너무 먼 와인이 끼지 않게). 끄려면 HIDDEN_SLOT = False
+HIDDEN_SLOT = True
+HIDDEN_POP_TOP = 0.10      # 평점 수 기준 상위 몇 %를 '인기 와인'으로 볼지
+HIDDEN_MAX_RANK = 20       # 숨은 와인을 찾을 범위 (원래 순위 기준)
+
+# 로고. 후보: lingering/logo.py 의 LOGO_STYLES (A~F: 예전 Lingering 글꼴, G: 설렘과 기다림)
+# 주소 끝에 ?fonts=1 을 붙이면 사이드바에서 후보를 바꿔 가며 볼 수 있다.
+LOGO_FONT = "G · 설렘과 기다림 (Cinzel + Noto Serif KR)"   # 예전 Lingering 로고는 "B · Fraunces 굵은 이탤릭"
+
+# 로고 뒤 흑백 와인 셀러 사진(lingering/brand/cellar.jpg)의 진하기 (0 이면 사진 없음). 0.08 ~ 0.16 사이를 권장
+BACKDROP_OPACITY = 0.12
+
+# ---------- 서비스 정보 ----------
+BRAND = "설렘"
+BRAND_EN = "SEOLLEM"
+# 상단 메뉴의 경험 수준 이름. 두 번째 이름을 바꾸면 화면 전체에서 바뀐다 (후보: 애호가, 탐험가, 마니아, 숙련자)
+LEVELS = ("입문자", "애호가")
+OPERATOR_EMAIL = "christopherkim.kr@gmail.com"
+OPERATOR_PHONE = "010-1234-5678"
+# 외부에 개인정보처리방침·이용약관 페이지가 따로 있으면 주소를 넣는다. None 이면 앱 안의 화면을 쓴다
+PRIVACY_URL: str | None = None
+POLICY_DATE = "2026-12-11"
+
+# ---------- 도우미(챗봇) ----------
+# 규칙 기반으로 늘 동작한다. secrets.toml 의 [llm] anthropic_api_key (또는 환경 변수 ANTHROPIC_API_KEY)가 있으면
+# 문장 이해와 와인 지식 답변에 Claude 를 함께 쓴다. 와인 목록과 추천 결과는 언제나 앱 데이터에서만 나온다
+LLM_MODEL = "claude-haiku-5-5"
+# 한 사용자 세션(브라우저 탭)에서 AI 호출 최대 횟수 (비용 보호). 넘으면 규칙 기반으로 답한다
+AI_MAX_CALLS = 40
+
+# ---------- SPiKE 모델 (모델팀 export) ----------
+# tools/install_model.py 가 export zip 에서 필요한 파일만 이 폴더에 넣는다. 없으면 맛 기반 추천만 쓴다
+MODEL_DIR = Path(os.getenv("LINGERING_MODEL_DIR", APP_ROOT / "model" / "spike_v1"))
+SPIKE_ON = True
+SPIKE_WEIGHT = 0.55        # 내 기록 반영 추천에서 SPiKE 개인화 점수의 비중 (나머지는 지금 고른 맛 조건)
+SPIKE_SIMILAR_WEIGHT = 0.5  # 상세 화면 '비슷한 와인'에서 SPiKE 와인-와인 유사도의 비중

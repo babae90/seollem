@@ -1,0 +1,42 @@
+# 팀원 공유용: 이 폴더(lingering)에서  docker compose up --build  →  http://localhost:8501
+#  - db  : PostgreSQL 16. 처음 뜰 때 db/init.sql(표 + 초기 데이터: 설렘_1 등)을 실행한다
+#  - app : 설렘 앱 (와인 데이터 deploy_data + SPiKE 모델 포함)
+# 각자 PC 에 자기 DB 가 생긴다 (같은 init.sql 로 시작). 초기 상태로 되돌리기: docker compose down -v
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: seollem
+      POSTGRES_PASSWORD: seollem
+      POSTGRES_DB: seollem
+    volumes:
+      - ./db/init.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5433:5432"     # DB 도구(DBeaver 등)로 볼 때: localhost:5433, seollem / seollem
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U seollem -d seollem"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  app:
+    build: .
+    image: seollem-app
+    ports:
+      - "8501:8080"
+    environment:
+      DATABASE_URL: postgresql://seollem:seollem@db:5432/seollem
+      LINGERING_REQUIRE_DB: "1"
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}   # 선택: 이 폴더의 .env 에 ANTHROPIC_API_KEY=... 를 두면 AI 기능이 켜진다
+    depends_on:
+      db:
+        condition: service_healthy
+    # Google 로그인까지 쓰려면 아래 두 줄의 # 을 지우고 .streamlit/secrets.toml 에 [auth] 를 넣는다
+    # volumes:
+    #   - ./.streamlit/secrets.toml:/app/.streamlit/secrets.toml:ro
+    restart: unless-stopped
+
+volumes:
+  pgdata:

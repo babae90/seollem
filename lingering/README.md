@@ -1,0 +1,329 @@
+# 설렘과 기다림 (SEOLLEM & GIDARIM) — 개인 맞춤 와인 추천 (Streamlit)
+
+서비스 이름은 **설렘과 기다림**입니다. 코드·폴더 이름은 예전 이름 `lingering` 을 그대로 씁니다.
+
+디자인 시안(메인 / 와인 상세)과 같은 구성의 Streamlit 앱입니다. wine_spike 빌드 결과를 그대로 읽습니다.
+
+## 폴더 위치
+
+```
+D:\wine_spike\
+  data\spike\meta\            ← python build_dataset.py 결과 (items_meta.csv, vintage_meta.csv, rating_mix.csv)
+  data\source\xwines\labels\  ← XWines_Slim_1K_labels.zip 압축 해제 (와인 라벨 이미지)
+  lingering\                  ← 이 앱
+```
+
+다른 위치에 두었다면 환경 변수로 지정합니다: `LINGERING_DATA_DIR`(data 폴더), `LINGERING_LABELS_DIR`(라벨 폴더).
+
+## 실행
+
+wine_spike의 `.venv`를 그대로 씁니다.
+
+```
+cd D:\wine_spike
+.venv\Scripts\Activate.ps1
+pip install -r lingering\requirements.txt
+cd lingering
+streamlit run app.py
+```
+
+브라우저가 열리지 않으면 http://localhost:8501 로 들어갑니다.
+
+## 로고
+
+- 기본 로고는 **설렘과 기다림** 워드마크입니다. 영문 `SEOLLEM & GIDARIM`(Cinzel) 아래 얇은 나눔 줄과 한글 `설렘과 기다림`(Noto Serif KR)을 놓은 와인 라벨 구성이며, 와인잔은 쓰지 않습니다.
+- 로고 뒤에는 흑백 와인 셀러 사진(`lingering/brand/cellar.jpg`, 가로 960px 흑백)이 아주 옅게 깔리고 가장자리는 흐리게 사라집니다. 다른 사진으로 바꾸려면 같은 이름으로 덮어쓰면 됩니다. 진하기는 `lingering/settings.py`의 `BACKDROP_OPACITY`(기본 0.12, 0이면 끔)로 조절합니다.
+- 예전 Lingering 로고(와인잔 포함)로 돌아가려면 `lingering/settings.py`의 `LOGO_FONT`를 `"B · Fraunces 굵은 이탤릭"`으로 바꿉니다. 아래 설명은 그 예전 로고에 관한 것입니다.
+- 글꼴 고르기: 주소 끝에 `?fonts=1`을 붙이면(예: http://localhost:8501/?fonts=1) 왼쪽에 후보 A~G가 나와 바꿔 가며 볼 수 있습니다.
+  정한 후보 이름을 `lingering/settings.py`의 `LOGO_FONT`에 적습니다. 후보 목록은 `lingering/logo.py`의 `LOGO_STYLES`.
+- 와인잔: 입구가 넓은 버건디형 잔의 볼과 스템 윗부분 1/3만 그리고, 스템 끝은 흐려집니다. 글자 'ing' 뒤에 반투명하게 놓여 담긴 와인이 글자를 받칩니다.
+- 직접 찍은 잔 사진으로 바꾸기:
+  ```
+  python tools\glass_to_illustration.py 내사진.jpg            (똑바로 선 잔을 50° 기울임)
+  python tools\glass_to_illustration.py 내사진.jpg --angle 0  (잔을 기울인 채 찍은 사진)
+  ```
+  결과 `assets\glass.png`가 있으면 로고가 자동으로 그 이미지를 씁니다. 지우면 다시 그림으로 돌아갑니다.
+  제조사 홈페이지·쇼핑몰의 제품 사진은 저작권이 있으니, 본인이 찍은 사진을 쓰세요.
+
+## 화면
+
+| 화면 | 구성 |
+|---|---|
+| 메인 | 검색창 · 추천 조건(비슷한 ↔ 색다른 토글, 랜덤 토글, 와인 종류, 맛, 최소 별점, 국가) · 추천 카드 5개 (랜덤은 3개) |
+| 입문자 | '가볍고 상큼한', '묵직하고 진한' 같은 쉬운 맛 버튼 |
+| 애호가 | 바디·산도·타닌·당도 슬라이더(1~5, 상관없음), 향 11종, 세부 산지 |
+| 와인 상세 | 왼쪽: 라벨 이미지, 국가·산지·품종·도수, 맛 막대, 향, 음식, 빈티지 선택 / 오른쪽: 사용자 평점, 평론가 점수, 별점 분포, 평론가 요약, 평점 기록(전체·입문자·애호가) / 아래: 비슷한 와인 5개 |
+
+상세 화면 주소에는 `?wine=WINE_123` 이 붙어서, 링크로 특정 와인을 바로 열 수 있습니다.
+
+## 로그인과 내 와인 기록
+
+로그인은 두 가지 중 편한 쪽으로 합니다. 어느 쪽이든 기록은 같은 곳에 저장됩니다.
+내 PC에서는 `data\app\lingering.db`(SQLite 파일), 배포에서는 PostgreSQL입니다 (아래 '배포' 참고).
+
+| 방식 | 누구에게 | 특징 |
+|---|---|---|
+| Google로 로그인 | Google 계정이 있는 사람 | 비밀번호를 앱에 저장하지 않음. 로그인이 30일 유지(새로고침해도 유지) |
+| 아이디로 가입·로그인 | Google 계정이 없거나 쓰고 싶지 않은 사람 | 아이디·비밀번호를 앱에 저장(암호화). 새로고침하면 다시 로그인 |
+
+- Google 설정 파일(`.streamlit/secrets.toml`)이 없으면 아이디 로그인만 보입니다. 설정하기 전에도 앱은 그대로 쓸 수 있습니다.
+- 같은 사람이 Google과 아이디로 각각 가입하면 서로 다른 계정이 되고, 기록도 따로 쌓입니다.
+- 기록 항목: 와인(목록에서 검색해 고르거나 직접 입력), 내 점수(0.5~5), 빈티지, 마신 날, 테이스팅 노트, 내가 느낀 맛(바디·산도·타닌·당도, 선택), 느낀 향, 함께 먹은 음식.
+- 와인 상세 화면의 **이 와인 기록하기**로 바로 기록할 수 있고, 이미 기록한 와인은 상세 화면에 내 기록이 함께 보입니다.
+- 기록 화면에는 기록 수, 평균 점수, 많이 마신 종류·국가, 내 취향 요약(4점 이상 기록 기준)이 나옵니다.
+- 저장 파일 `data\app\lingering.db`(SQLite)는 백업할 때 이 파일만 복사하면 되고, 모델팀 전달 묶음에는 들어가지 않습니다.
+  이전 버전에서 만든 DB도 앱을 켜면 자동으로 Google 계정 칸이 추가되며, 기존 계정과 기록은 그대로 남습니다.
+- 아이디 계정의 비밀번호는 PBKDF2-SHA256(20만 회) + 사용자별 salt로 저장하고 원문은 저장하지 않습니다.
+
+### Google 로그인 설정 (처음 한 번)
+
+1. Google Cloud 콘솔(console.cloud.google.com)에서 프로젝트를 만듭니다.
+2. OAuth 동의 화면(Google 인증 플랫폼)을 설정합니다. 앱 이름은 Lingering, 사용자 유형은 '외부'로 둡니다.
+   '테스트' 상태에서는 테스트 사용자로 등록한 Google 계정만 로그인할 수 있으니, 팀원 계정을 테스트 사용자로 추가하거나 앱을 게시합니다.
+3. OAuth 클라이언트 ID를 만듭니다. 유형은 '웹 애플리케이션'이고, 승인된 리디렉션 URI에 `http://localhost:8501/oauth2callback`을 넣습니다.
+4. 만들어진 클라이언트 ID와 클라이언트 보안 비밀번호를 복사합니다.
+5. `lingering\.streamlit\secrets.toml.example`을 `secrets.toml`로 복사하고 값을 채웁니다. `cookie_secret`은 아래로 만든 값을 넣습니다.
+   ```
+   python -c "import secrets; print(secrets.token_hex(32))"
+   ```
+6. `pip install -r requirements.txt`(Authlib 포함) 후 앱을 다시 실행하면 로그인 창에 **Google로 로그인**이 나옵니다.
+
+- 서버에 올릴 때는 `redirect_uri`를 실제 주소(`https://내주소/oauth2callback`)로 바꾸고, 같은 주소를 3번의 리디렉션 URI에도 추가합니다.
+- `secrets.toml`에는 비밀 키가 있으므로 깃(.gitignore에 포함)이나 다른 사람에게 공유하지 않습니다.
+- 앱에서 로그아웃해도 브라우저의 Google 계정 로그인은 유지됩니다(Google의 동작 방식).
+
+### 내 기록 반영 (추천 방식의 토글)
+
+- 켜면: 이미 기록한 와인은 추천에서 빠지고, 고르지 않은 맛 조건은 내 취향으로 채워지며,
+  비슷한 와인 추천에서 '내가 좋아한 와인과 닮은 정도'가 40% 반영됩니다. 추천 이유에 "좋아한 ○○와 닮았어요"가 나옵니다.
+- 좋아한 와인 = 4.0점 이상, 싫어한 와인 = 2.5점 이하 (싫어한 와인과 닮은 와인은 점수가 깎임).
+- 맛은 내가 느낀 맛 > 노트 속 표현 > 와인 데이터 순으로 씁니다. 노트에서 '달콤', '떫은', '상큼', '가벼운', '묵직' 같은 맛 표현과
+  '체리', '복숭아', '오크', '꿀' 같은 향 표현을 읽습니다 (`lingering/personal.py`의 `NOTE_TASTE`, `NOTE_AROMA`).
+- 목록에 없는 와인(직접 입력)은 기록만 되고 추천 반영에는 쓰이지 않습니다.
+- 4.0점 이상이나 2.5점 이하 기록이 하나도 없으면 토글이 잠겨 있습니다.
+
+## 상단 메뉴 · About · 도우미 · 바닥글
+
+- **상단 메뉴 (머리글 구분선 바로 위)**: `About`(설렘 사용법, 와인에 대해) · `경험 수준`(입문자 / 애호가) · `이용 방식`(추천 / 검색) 드롭다운. 경험 수준 이름은 `settings.py`의 `LEVELS`로 바꿉니다.
+- **설렘 사용법**: 화면 그림과 함께 8단계로 안내합니다. 그림은 `lingering/brand/howto/*.jpg`이며 화면이 바뀌면 새로 찍어 같은 이름으로 덮어쓰면 됩니다. 글은 `lingering/content.py`의 `HOWTO`입니다.
+- **와인에 대해**: 입문자 기초(종류, 맛 표현, 마시는 법, 페어링)와 애호가용(품종, 라벨, 양조, 서빙·보관) 두 탭. 글은 `content.py`의 `GUIDE_BASIC`, `GUIDE_ADVANCED`입니다.
+- **도우미 (오른쪽 아래 버튼)**: 말로 와인 추천·검색(종류, 국가, 음식, 맛, 향, 품종, 가격, "○○ 같은 와인"), 와인 용어 설명, 사용법 안내, 운영자 문의를 합니다.
+  규칙 기반으로 늘 동작하고, `secrets.toml`에 `[llm] anthropic_api_key`를 넣으면 아래 AI 기능이 켜집니다.
+
+## AI 기능 (Claude, 선택)
+키가 없거나 호출이 실패하면 모두 규칙 기반으로 돌아가므로 앱은 멈추지 않습니다. 모델은 `settings.LLM_MODEL`,
+세션(브라우저 탭)당 AI 호출 수 상한은 `settings.AI_MAX_CALLS`(기본 40)로 정합니다.
+
+| 기능 | 위치 | 코드 | 키 없을 때 |
+|---|---|---|---|
+| AI 소믈리에 | 도우미 | `agent.sommelier` — Claude가 도구(`recommend_wines`, `search_wines`, `similar_wines`, `wine_detail`, `my_records`, `show_wines`, `contact_operator`)로 앱 데이터만 써서 추천. 막연한 요청엔 한 번 되묻기 | `chatbot.rule_reply` |
+| 노트 코치 | 기록 창 ✨ 버튼 | `notecoach.coach` → `agent.note_coach` (노트 다듬기 + 맛·향·음식 JSON) | `notecoach.rule_coach` (낱말 규칙, 노트 문장은 그대로) |
+| 라벨 사진 인식 | 검색 화면, 도우미, 기록 창 | `agent.read_label` (Claude 비전) → `labels.match_label` (이름 0.5 + 생산자 0.35 + 품종·산지 0.15) | 안내 문구만 표시 |
+
+- 와인 이름·평점·가격은 언제나 도구 결과(앱 데이터)에서만 나오고, `show_wines`에 없는 id는 버립니다.
+- 사진은 저장하지 않고 1280px로 줄여 보냅니다. 개인정보처리방침의 처리 위탁 표에 Anthropic 항목이 있습니다.
+- 비용: Haiku 기준 소믈리에 한 번은 보통 2~4번 호출입니다. 공개 운영 전 Anthropic 콘솔에서 월 사용 한도를 걸어 두세요.
+- **운영자 문의**: 도우미 화면의 양식으로 받은 문의는 DB의 `inquiries` 표에 쌓입니다. 확인은 Supabase 대시보드(Table editor → inquiries) 또는
+  `python -c "from lingering import db; print(db.list_inquiries())"` (lingering 폴더에서)로 합니다. 운영자 연락처는 `settings.py`의 `OPERATOR_EMAIL`, `OPERATOR_PHONE`.
+- **바닥글 (모든 화면 아래)**: 개인정보처리방침·이용약관 링크, 문의, 데이터 출처(X-Wines, WineEnthusiast, 네이버 쇼핑, SPiKE), 음주 경고.
+  처리방침·약관은 앱 안 화면(`?view=policy`, 글은 `content.py`의 `POLICY_MD`)이며, 외부 페이지가 생기면 `settings.py`의 `PRIVACY_URL`에 주소를 넣습니다.
+  **공개 전 법률 검토를 권장합니다.**
+- **계정 삭제**: 내 와인 기록 → 계정 관리 → 계정 삭제 (계정과 기록을 바로 지움).
+
+## 숨은 와인 한 자리 (인기 쏠림 보완)
+
+비슷한 와인 추천 5개에 인기 상위 10% 밖의 와인('숨은 와인')이 하나도 없으면, 5번째 자리를 원래 순위 20위 안에서
+가장 높은 숨은 와인으로 바꿉니다. 그 카드에는 "숨은 와인" 표시와 "덜 알려졌지만 취향에 잘 맞아요" 이유가 붙습니다.
+이미 숨은 와인이 들어 있으면 목록은 그대로 두고, 그중 가장 높은 한 장에만 표시를 붙입니다.
+설정은 `lingering/settings.py`의 `HIDDEN_SLOT`(켜기/끄기), `HIDDEN_POP_TOP`(인기 기준, 0.10), `HIDDEN_MAX_RANK`(찾는 범위, 20)입니다.
+효과는 `wine_spike/scripts/13_eval_hidden_slot.py`로 신규 사용자 실험 결과에 같은 규칙을 적용해 잽니다.
+
+## 추천 방식 (lingering/recommender.py)
+
+맛 특성 기반(콘텐츠 기반)에, 모델팀이 학습한 **SPiKE 모델**(있으면)을 더합니다.
+
+### SPiKE 모델 적용 (lingering/spike.py)
+설치: 모델팀 export zip 을 받으면 아래 한 줄. sha256 검사, `sample_scores.csv` 재현, 앱 카탈로그와 겹침 확인 후
+앱에 필요한 3개 파일(`manifest.json`, `item_emb.f32`, `item_ids.txt`)만 `lingering/model/spike_v1/`에 넣습니다.
+```
+python tools\install_model.py 경로\export_wine_v1.zip
+```
+- **내 기록 반영**: 좋아한 와인(4점 이상)의 아이템 벡터를 (점수−3) 가중 평균해 '내 벡터'를 만들고(fold-in) 후보와 내적합니다.
+  학습에 없던 앱 사용자도 기록 1개부터 바로 쓸 수 있습니다. 개인화 점수 = 모델 백분위 0.8 + 맛 친밀도 백분위 0.2
+  (싫어한 와인 반영), 최종 = 지금 고른 맛 조건 0.45 + 개인화 0.55 (`SPIKE_WEIGHT`). 모델이 모르는 와인은 맛 친밀도만 씁니다.
+- **이 와인과 비슷한 와인**: 맛·품종 점수 백분위 0.5 + SPiKE 와인 벡터 코사인 백분위 0.5 (`SPIKE_SIMILAR_WEIGHT`).
+- 숨은 와인 한 자리는 그대로 적용됩니다 (SPiKE도 인기 와인 쏠림이 강해서 필요합니다).
+- 모델 폴더가 없거나 파일이 깨졌으면 자동으로 예전(맛 기반) 방식으로 동작합니다. 끄려면 `settings.SPIKE_ON = False`.
+- 사용자 벡터(`user_emb.f32`)는 X-Wines 사용자용이라 앱에 넣지 않습니다.
+- 라이선스: v1 모델은 WineEnthusiast(CC BY-NC-SA 4.0)에서 뽑은 정보로 학습했으므로 비상업적 서비스에서만 씁니다.
+- 비교 평가: `python scripts\14_eval_app_spike.py 경로\export_wine_v1.zip` (앱 카탈로그 기준, 맛 기반 vs SPiKE vs 섞은 식).
+
+### 데이터셋 사용자 1명으로 플랫폼 재현 확인 (tools/replay_user.py)
+사용자 한 명의 평점 기록을 시간순으로 나눠 앞부분을 '내 와인 기록'으로 앱에 넣고, 앱과 같은 코드로 추천한 뒤
+뒷부분(실제로 나중에 마신 와인)을 맞히는지 봅니다. 앱 방식 · SPiKE 끈 앱 · fold-in 단독 · 모델 사용자 벡터 · 인기순을 함께 비교합니다.
+```
+python tools\replay_user.py 경로\export_wine_v1.zip --user USR_1355729 --create-account
+python tools\replay_user.py 경로\export_wine_v1.zip --many 200
+```
+- 결과는 `data/app/replay_<user>.md`(모델팀에 보낼 보고서), `--many`는 `data/app/replay_many_<n>.csv`.
+- `--create-account`: 앱 DB에 데모 계정(아이디·비밀번호 출력)을 만들어 화면으로도 확인. 확인 뒤 계정 삭제.
+  기록마다 와인·별점·빈티지·날짜와, 테스트용으로 데이터셋 `interactions.jsonl`의 review 글(영어 설명문)을 노트로 넣습니다
+  (`--no-review`로 끔). `--all-records`는 정답 와인까지 모두 넣는 화면 확인용입니다.
+  아이디·비밀번호는 `--login 설렘_1 --password wine1234`처럼 정할 수 있습니다 (기본 demo_<사용자 id>, 무작위 비밀번호).
+- 모델팀이 그 사용자의 test 와인을 알려 주면 `--test-items WINE_1,WINE_2`로 같은 정답을 씁니다.
+- 한 명은 정답이 1~3개라 운에 크게 좌우됩니다. 결론은 `--many` 평균으로 냅니다.
+
+### 맛 기반 규칙
+
+- **비슷한 와인**: 고른 맛과의 거리(바디·산도·타닌·당도, 향) 70% + 평균 평점 20% + 평점 수 10%.
+  입문자는 맛 거리 50% + 평점 15% + 평점 수 5% + **마시기 편함 25%** + 무난한 와인(`beginner_friendly`) 5%.
+- **마시기 편함** (`easy_drinking`): 단맛이 조금 있고(당도 3 근처, 너무 달지 않게) 40%, 타닌이 부드러움 25%, 바디가 가볍거나 중간 20%, 도수가 낮음 15%.
+  당도는 X-Wines에 없어서 전문가 리뷰에서 뽑은 값, 없으면 와인 타입 추정값(레드 1, 화이트·로제·스파클링 2, 디저트 5)을 씁니다.
+- **랜덤 추천** (`random_pick`): 맛·별점 조건 없이 3개. 와인 종류·국가·산지를 고르면 그 안에서만, 안 고르면 전체에서 뽑습니다.
+  입문자는 마시기 편한 와인일수록 뽑힐 확률이 커지는 가중 랜덤입니다(시험: 300회 평균 타닌 2.35 → 2.05, 화이트·로제·스파클링 비율 30% → 58%).
+  '다시 뽑기'를 누르기 전까지는 다른 조건을 바꿔도 같은 순서로 뽑아서 화면이 계속 바뀌지 않습니다. 평점이 5건 미만인 와인은 뺍니다.
+- **색다른 와인**: 취향과의 거리 50% + 평점 40% + 평점 수 10% (입문자는 여기에 마시기 편함 20%를 섞음). 5개가 국가·품종·타입이 겹치지 않도록 고르고, 무엇이 색다른지 이유를 붙입니다.
+- **이 와인과 비슷한 와인**: 맛 50% + 같은 타입 15% + 품종 20% + 산지·생산자·향 15% (SPiKE가 있으면 위처럼 섞음).
+- 평점이 5건 미만인 와인은 추천에서 뺍니다 (`settings.py`의 `MIN_RATINGS_FOR_REC`).
+- 맛 점수는 X-Wines 값(바디·산도)을 먼저 쓰고, 없으면 WineEnthusiast에서 뽑은 값(타닌·당도 포함), 그것도 없으면 보통값(3)을 씁니다.
+
+## 라벨 이미지
+
+`data\source\xwines\labels\` 아래(하위 폴더 포함)의 jpg/png/webp 파일을 찾고, 파일 이름의 숫자를 와인 ID로 연결합니다.
+이미지가 없는 와인은 타입 색의 병 그림이 나옵니다. 이미지가 하나도 안 나오면 파일 이름 규칙이 다른 것이니 몇 개를 알려 주세요.
+
+## 지금의 한계
+
+- '리뷰'는 X-Wines 평점 기록(사용자, 수준, 별점, 빈티지, 날짜)이고 글은 없습니다. 리뷰 글은 서비스를 열고 모으는 구조로 만들 예정입니다.
+- 가격은 items_meta.csv의 `price_krw`가 있을 때만 표시합니다 (08_fetch_prices_kr.py 실행 후).
+- 고른 추천 조건(맛·별점·산지)은 저장하지 않습니다. 브라우저를 새로 열면 초기화됩니다.
+
+## 팀원과 Docker로 공유 (DB 컨테이너 + init.sql)
+
+`docker compose up --build` 하나로 PostgreSQL 컨테이너와 앱이 함께 뜹니다. DB는 처음 뜰 때 `db/init.sql`
+(표 + 초기 데이터: 데모 계정과 그 와인 기록·리뷰)을 실행하므로, 팀원도 같은 계정(예: 설렘_1)으로 로그인합니다.
+각자 PC에 자기 DB가 생기는 방식이라 팀원이 남긴 기록은 서로 공유되지 않습니다.
+
+**init.sql 만들기 (내 PC, wine_spike 폴더)** — 실제 회원이 섞이지 않게 데모 전용 SQLite를 따로 만들어 덤프합니다.
+```
+$env:LINGERING_DB="D:\wine_spike\demo_seollem.db"
+python lingering\tools\replay_user.py export_wine_v1.zip --user USR_1355729 --create-account --login 설렘_1 --password wine1234
+Remove-Item Env:LINGERING_DB
+python lingering\tools\export_init_sql.py --sqlite demo_seollem.db
+```
+→ `lingering\db\init.sql`. 데모 계정을 더 넣으려면 덤프 전에 `--login 설렘_2`처럼 같은 SQLite에 더 만듭니다.
+
+**실행 (lingering 폴더)**
+```
+python tools\prepare_deploy.py                   # (처음 한 번) 이미지에 넣을 와인 데이터 → deploy_data
+docker compose up --build                         # → http://localhost:8501
+docker compose down                               # 끄기 (DB 데이터는 남음)
+docker compose down -v                            # DB까지 지우기 → 다음 up 때 init.sql로 새로 시작
+```
+- `init.sql`은 DB 볼륨이 비어 있을 때만 실행됩니다. init.sql을 바꿨으면 `down -v` 후 `up`.
+- DB를 직접 보려면 DBeaver 등으로 `localhost:5433`, DB·사용자·비밀번호 모두 `seollem` (각자 PC 안에서만 쓰는 값).
+- AI 기능: lingering 폴더의 `.env`에 `ANTHROPIC_API_KEY=...` (GitHub에 올라가지 않음).
+- 팀원에게 줄 것: GitHub 저장소(코드 · `deploy_data` · 모델 · `db/init.sql`)뿐입니다. 팀원은 `docker compose up --build`.
+- 모두가 하나의 DB를 실시간으로 함께 쓰려면 app 의 `DATABASE_URL`을 Supabase 주소로 바꾸고 db 서비스를 빼면 됩니다.
+
+## 배포 (1단계: Streamlit Community Cloud + PostgreSQL)
+
+구성은 세 가지입니다.
+
+| 역할 | 무엇으로 | 비고 |
+|---|---|---|
+| 앱(화면+추천) | Streamlit Community Cloud | GitHub 저장소에서 바로 실행. 무료 |
+| 계정·기록 DB | PostgreSQL (Supabase 또는 Neon 무료 요금제) | 서버 파일은 재시작 때 사라질 수 있어 외부 DB 필요 |
+| 와인 데이터 | 저장소 안 `deploy_data/` | `tools/prepare_deploy.py`로 필요한 파일만 묶음 |
+
+DB 선택은 자동입니다. `DATABASE_URL` 환경 변수나 secrets의 `[database] url`이 있으면 PostgreSQL,
+없으면 지금처럼 SQLite 파일을 씁니다. 코드는 같습니다 (`lingering/db.py`).
+
+### 1. 배포용 데이터 묶기 (내 PC)
+
+```
+cd D:\wine_spike
+.venv\Scripts\Activate.ps1
+pip install -r lingering\requirements.txt
+python lingering\tools\prepare_deploy.py
+```
+
+`lingering\deploy_data\`에 items_meta·vintage_meta·rating_mix(필요한 열만, 압축)와
+추천 목록 와인의 라벨 이미지(가로 480px로 축소)만 복사됩니다. 마지막 줄에 전체 용량이 나옵니다.
+앱은 `..\data`가 없으면 자동으로 `deploy_data`를 읽습니다. 데이터를 다시 빌드했다면 이 단계를 다시 실행합니다.
+
+### 2. PostgreSQL 만들기 (Supabase 예)
+
+1. supabase.com에서 새 프로젝트를 만듭니다. 지역은 Northeast Asia(Seoul)처럼 가까운 곳, DB 비밀번호는 따로 적어 둡니다.
+2. 프로젝트 위쪽 **Connect**에서 **Session pooler** 주소를 복사합니다.
+   `postgresql://postgres.<프로젝트ID>:<비밀번호>@aws-0-<지역>.pooler.supabase.com:5432/postgres`
+   (Direct connection 주소는 IPv6 전용이라 Community Cloud에서 연결되지 않을 수 있습니다.)
+3. 테이블은 앱이 처음 켜질 때 자동으로 만듭니다. 따로 SQL을 실행할 필요는 없습니다.
+4. 내 PC의 기존 계정·기록을 옮기려면 (선택, 한 번만):
+   ```
+   python lingering\tools\migrate_to_postgres.py --url "postgresql://...위 주소..."
+   ```
+   비밀번호는 해시 그대로 옮겨지므로 기존 아이디·비밀번호로 로그인됩니다. 대상 DB가 비어 있을 때만 실행됩니다.
+
+### 3. GitHub에 올리기
+
+Community Cloud는 저장소 최상위에서 앱을 실행하고 `.streamlit/config.toml`도 최상위에서 찾습니다.
+그래서 **lingering 폴더 자체를 저장소의 최상위**로 올립니다 (wine_spike 전체를 올리지 않음).
+
+```
+cd D:\wine_spike\lingering
+git init
+git add .
+git commit -m "Lingering 첫 배포"
+git branch -M main
+git remote add origin https://github.com/<내계정>/lingering.git
+git push -u origin main
+```
+
+`git status`에서 `secrets.toml`과 `*.db`가 목록에 없는지 확인합니다 (.gitignore에 포함).
+`deploy_data/`는 올라가야 합니다.
+
+### 4. Community Cloud에 배포
+
+1. share.streamlit.io에 GitHub 계정으로 로그인 → **Create app** → 저장소 `lingering`, 브랜치 `main`, 파일 `app.py`.
+2. 앱 주소(예: `lingering-wine`)를 정합니다 → `https://lingering-wine.streamlit.app`
+3. **Advanced settings**에서 Python 3.12를 고르고, **Secrets** 칸에 아래를 붙여 넣습니다.
+   ```toml
+   [database]
+   url = "postgresql://postgres.<프로젝트ID>:<비밀번호>@aws-0-<지역>.pooler.supabase.com:5432/postgres"
+
+   [auth]
+   redirect_uri = "https://lingering-wine.streamlit.app/oauth2callback"
+   cookie_secret = "새로 만든 긴 무작위 문자열"
+   client_id = "XXXXXXXX.apps.googleusercontent.com"
+   client_secret = "GOCSPX-XXXXXXXX"
+   server_metadata_url = "https://accounts.google.com/.well-known/openid-configuration"
+   ```
+4. **Deploy**를 누릅니다. 이후에는 `git push`만 하면 자동으로 다시 배포됩니다. Secrets는 앱 설정(Settings → Secrets)에서 고칩니다.
+
+### 5. Google 로그인을 배포 주소에 연결
+
+1. Google Cloud 콘솔 → Google 인증 플랫폼 → **클라이언트** → 기존 클라이언트를 열고,
+   승인된 리디렉션 URI에 `https://lingering-wine.streamlit.app/oauth2callback`을 **추가**합니다 (localhost는 남겨 둬도 됨).
+2. **브랜딩**에 앱 홈페이지(배포 주소)와 개인정보처리방침 주소를 넣습니다.
+3. 테스트 사용자만 쓰게 할 때는 그대로 두고, 누구나 쓰게 하려면 **대상 → 앱 게시**를 누릅니다.
+   이름·이메일·프로필만 받으므로 별도 앱 검수 없이 게시할 수 있습니다 (동의 화면에 앱 이름·로고를 보이려면 브랜드 인증 필요).
+
+### 확인
+
+- 배포 주소에서 아이디로 가입 → 기록 1개 저장 → 앱 설정에서 **Reboot** → 다시 로그인해 기록이 남아 있으면 DB 연결이 정상입니다.
+- "계정·기록 DB에 연결하지 못했어요"가 나오면 Secrets의 `[database] url`(Session pooler 주소인지, 비밀번호에 `@ : /` 같은 문자가 있으면 URL 인코딩)과 Supabase 프로젝트가 일시 중지 상태인지 확인합니다.
+- 무료 요금제 참고: Community Cloud 앱은 한동안 접속이 없으면 잠들고(다음 접속 때 깨어남), Supabase 무료 프로젝트도 오래 쓰지 않으면 일시 중지됩니다.
+
+### 다른 서버에 올리기 (선택)
+
+Google Cloud Run, Render 같은 곳에는 `Dockerfile`로 올립니다.
+
+```
+docker build -t lingering .
+docker run -p 8080:8080 -e DATABASE_URL="postgresql://..." -v %cd%\.streamlit\secrets.toml:/app/.streamlit/secrets.toml lingering
+```
+
+- `[auth]`(Google 로그인)는 secrets.toml 파일로만 읽으므로, 서버의 비밀 저장소(Cloud Run이면 Secret Manager)에서
+  `/app/.streamlit/secrets.toml` 경로로 마운트합니다. `redirect_uri`는 그 서버 주소로 바꿉니다.
+- Streamlit은 접속마다 웹소켓 연결을 유지하므로 Cloud Run에서는 세션 어피니티(session affinity)를 켭니다.

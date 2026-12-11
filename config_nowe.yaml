@@ -1,0 +1,81 @@
+project: wine_spike
+interaction_mode: positive_rating
+dataset_version: slim
+paths:
+  source: data/source
+  interim: data/interim_nowe
+  raw: data/spike_nowe/raw
+  meta: data/spike_nowe/meta
+source:
+  xwines_dir: data/source/xwines
+  drive_folder: https://drive.google.com/drive/folders/1LqguJNV-aKh1PuWMVx5ELA61LPfGfuu_
+  test_base_url: https://raw.githubusercontent.com/rogerioxavier/X-Wines/main/Dataset/last
+  test_files:
+  - XWines_Test_100_wines.csv
+  - XWines_Test_1K_ratings.csv
+filter:
+  countries: []
+  exclude_countries: []
+  regions: []
+  wine_types: []
+  min_wine_ratings: 0
+interaction:
+  positive_threshold: 4.0
+  min_user_interactions: 3
+  dedupe: last
+  max_users: null
+  random_seed: 42
+experience:
+  beginner_max_ratings: 9
+  expert_min_ratings: 50
+  expert_min_types: 3
+  expert_min_countries: 5
+kg:
+  min_items_per_aux: 2
+  drop_aux_item_ratio: 0.9
+  warn_aux_item_ratio: 0.5
+  majority_ratio: 0.6
+  max_foods: 8
+review:
+  max_grapes: 4
+  max_foods: 6
+vintage:
+  min_ratings: 5
+  shrink_k: 5
+ux:
+  beginner_min_ratings: 20
+  beginner_min_avg: 3.8
+  beginner_max_body: 4
+winemag:
+  enabled: false
+  dir: data/source/winemag
+  file: winemag-data-130k-v2.csv
+  name_threshold: 0.6
+  min_reviews: 3
+  max_reviews_per_wine: 30
+  aroma_min_share: 0.25
+  max_aromas: 3
+  typical_levels:
+  - region
+  - province
+  - country
+  min_typical_reviews: 20
+  max_typical_reviews: 300
+  min_feature_n: 3
+  min_feature_share: 0.1
+  use_vintage_reviews: false
+price:
+  dir: data/source/price
+  naver_file: naver_prices.csv
+  candidates_file: naver_price_candidates.csv
+  manual_file: manual_prices.csv
+  query_file: manual_queries.csv
+  max_items: 500
+  display: 20
+  category_keywords:
+  - 와인
+  - 주류
+  min_match_score: 0.5
+  sleep_sec: 0.15
+delivery:
+  dir: spike_delivery

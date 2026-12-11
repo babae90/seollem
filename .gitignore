@@ -1,0 +1,15 @@
+.env
+.venv/
+__pycache__/
+data/
+spike_delivery/
+spike_delivery.zip
+
+# ë¹„ë°€ ì„¤ì •ê³¼ íšŒì› DB: ì–´ëŠ í´ë”ì— ìˆì–´ë„ ì˜¬ë¦¬ì§€ ì•ŠëŠ”ë‹¤
+secrets.toml
+.env.docker
+*.db
+kaggle.json
+
+# µ¥ÀÌÅÍ¡¤¸ğµ¨ ¹­À½Àº µû·Î Àü´Ş
+*.zip

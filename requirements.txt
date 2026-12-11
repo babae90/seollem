@@ -1,0 +1,9 @@
+pandas>=2.0
+numpy>=1.24
+PyYAML>=6.0
+requests>=2.31
+# 선택: slim/full 버전을 Google Drive에서 자동으로 받을 때
+gdown>=5.0
+# 선택: WineEnthusiast 리뷰(winemag.enabled: true)를 받을 때
+kaggle>=1.6
+openpyxl
